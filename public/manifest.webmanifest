@@ -1,0 +1,12 @@
+{
+  "name": "Trippie · Penang",
+  "short_name": "Trippie",
+  "start_url": "/",
+  "display": "standalone",
+  "theme_color": "#fffaf2",
+  "background_color": "#fffaf2",
+  "icons": [
+    { "src": "/192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/512.png", "sizes": "512x512", "type": "image/png" }
+  ]
+}

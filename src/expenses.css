@@ -1,0 +1,1814 @@
+/* ==========================================================================
+   Trippie — Expenses page
+   Every selector is scoped under .expenses so nothing leaks to the parent app.
+   ========================================================================== */
+
+.expenses,
+.expenses *,
+.expenses *::before,
+.expenses *::after {
+  box-sizing: border-box;
+}
+
+.expenses {
+  --exp-cream: #fffaf1;
+  --exp-cream-deep: #fff2e0;
+  --exp-card: #fffdf8;
+  --exp-brown: #39271b;
+  --exp-brown-soft: #6c5443;
+  --exp-brown-muted: #927966;
+  --exp-orange: #ff702e;
+  --exp-orange-deep: #d94c10;
+  --exp-orange-soft: #ffe4d4;
+  --exp-green: #2f9b68;
+  --exp-green-deep: #1f7a50;
+  --exp-green-soft: #def3e7;
+  --exp-amber: #f0ae3c;
+  --exp-amber-soft: #fff0cf;
+  --exp-red: #cf4a3d;
+  --exp-red-soft: #ffe2dc;
+  --exp-line: #f0dfca;
+  --exp-line-strong: #e3ccb0;
+  --exp-radius: 26px;
+  --exp-shadow: 0 14px 34px rgba(57, 39, 27, 0.08), 0 2px 0 rgba(57, 39, 27, 0.03);
+
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: clamp(16px, 3vw, 32px);
+  padding-bottom: 56px;
+  color: var(--exp-brown);
+  font-family: 'Nunito Variable', 'Nunito', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: left;
+  -webkit-font-smoothing: antialiased;
+}
+
+.expenses h1,
+.expenses h2,
+.expenses h3,
+.expenses h4,
+.expenses p {
+  margin: 0;
+}
+
+.expenses button,
+.expenses input,
+.expenses select {
+  font: inherit;
+  color: inherit;
+}
+
+.expenses button {
+  cursor: pointer;
+}
+
+.expenses button:focus-visible {
+  outline: 3px solid rgba(255, 112, 46, 0.5);
+  outline-offset: 2px;
+}
+
+.expenses .exp-title,
+.expenses .exp-section-title,
+.expenses .exp-day-title,
+.expenses .exp-item-name,
+.expenses .exp-projected-value,
+.expenses .exp-stat-value,
+.expenses .exp-breakdown-value strong,
+.expenses .exp-budget-box .exp-amount-input {
+  font-family: 'Fredoka Variable', 'Fredoka', 'Nunito Variable', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* --------------------------------------------------------------------------
+   Header
+   -------------------------------------------------------------------------- */
+
+.expenses .exp-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.expenses .exp-header-copy {
+  min-width: 0;
+  flex: 1 1 420px;
+}
+
+.expenses .exp-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--exp-orange-soft);
+  color: var(--exp-orange-deep);
+  font-family: 'Fredoka Variable', 'Fredoka', 'Nunito Variable', 'Nunito', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.expenses .exp-title {
+  margin-top: 10px;
+  font-size: clamp(2.05rem, 4.2vw, 2.85rem);
+  font-weight: 600;
+  line-height: 1.04;
+  letter-spacing: -0.015em;
+  color: var(--exp-brown);
+}
+
+.expenses .exp-subtitle {
+  margin-top: 8px;
+  max-width: 62ch;
+  color: var(--exp-brown-soft);
+  font-size: 0.98rem;
+  line-height: 1.55;
+}
+
+.expenses .exp-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border: 0;
+  border-radius: 999px;
+  font-family: 'Nunito Variable', 'Nunito', sans-serif;
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.expenses .exp-btn.is-primary {
+  background: var(--exp-orange);
+  color: #fffaf1;
+  box-shadow:
+    0 4px 0 var(--exp-orange-deep),
+    0 10px 20px rgba(255, 112, 46, 0.24);
+}
+
+.expenses .exp-btn.is-primary:hover {
+  background: #ff7f43;
+  transform: translateY(-1px);
+}
+
+.expenses .exp-btn.is-primary:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 var(--exp-orange-deep);
+}
+
+.expenses .exp-btn.is-ghost {
+  background: var(--exp-cream);
+  color: var(--exp-brown);
+  box-shadow: inset 0 0 0 1.5px var(--exp-line-strong);
+}
+
+.expenses .exp-btn.is-ghost:hover {
+  background: var(--exp-cream-deep);
+}
+
+.expenses .exp-add-trigger {
+  flex: 0 0 auto;
+  margin-bottom: 4px;
+}
+
+/* --------------------------------------------------------------------------
+   Shared card + section heading
+   -------------------------------------------------------------------------- */
+
+.expenses .exp-card {
+  min-width: 0;
+  padding: 22px;
+  border: 1.5px solid var(--exp-line);
+  border-radius: var(--exp-radius);
+  background: var(--exp-card);
+  box-shadow: var(--exp-shadow);
+}
+
+.expenses .exp-section-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-width: 0;
+}
+
+.expenses .exp-icon-chip {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border-radius: 13px;
+  background: var(--exp-orange-soft);
+  color: var(--exp-orange-deep);
+}
+
+.expenses .exp-icon-chip.green {
+  background: var(--exp-green-soft);
+  color: var(--exp-green-deep);
+}
+
+.expenses .exp-icon-chip.amber {
+  background: var(--exp-amber-soft);
+  color: #94600e;
+}
+
+.expenses .exp-icon-chip.brown {
+  background: #f3e7da;
+  color: var(--exp-brown);
+}
+
+.expenses .exp-icon-chip.teal {
+  background: #dbf0ee;
+  color: #1c7470;
+}
+
+.expenses .exp-section-title {
+  font-size: 1.22rem;
+  font-weight: 600;
+  line-height: 1.22;
+  color: var(--exp-brown);
+}
+
+.expenses .exp-section-sub {
+  margin-top: 3px;
+  color: var(--exp-brown-muted);
+  font-size: 0.82rem;
+  line-height: 1.42;
+}
+
+/* --------------------------------------------------------------------------
+   Hero: budget + projected balance
+   -------------------------------------------------------------------------- */
+
+.expenses .exp-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1.06fr) minmax(0, 0.94fr);
+  gap: 18px;
+  align-items: stretch;
+}
+
+.expenses .exp-budget-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  background:
+    radial-gradient(circle at 100% 0%, #ffe7d5 0, rgba(255, 231, 213, 0) 46%),
+    var(--exp-card);
+}
+
+.expenses .exp-budget-box {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 2px;
+  padding: 10px 18px 12px;
+  border: 1.5px solid var(--exp-line-strong);
+  border-radius: 18px;
+  background: #fff7ec;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.expenses .exp-budget-box:focus-within {
+  border-color: var(--exp-orange);
+  background: #fffdf9;
+  box-shadow: 0 0 0 4px rgba(255, 112, 46, 0.14);
+}
+
+.expenses .exp-budget-box .exp-currency {
+  flex: 0 0 auto;
+  color: var(--exp-orange-deep);
+  font-family: 'Fredoka Variable', 'Fredoka', 'Nunito Variable', 'Nunito', sans-serif;
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+.expenses .exp-budget-box .exp-amount-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--exp-brown);
+  font-size: clamp(1.85rem, 4vw, 2.55rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+}
+
+.expenses .exp-budget-idr {
+  margin-top: -6px;
+  padding-left: 4px;
+  color: var(--exp-brown-soft);
+  font-size: 0.95rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.expenses .exp-rate-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1.5px dashed var(--exp-line-strong);
+}
+
+.expenses .exp-rate-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--exp-brown-soft);
+  font-size: 0.86rem;
+  font-weight: 800;
+}
+
+.expenses .exp-rate-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1.5px solid var(--exp-line);
+  border-radius: 999px;
+  background: #fff7ec;
+  color: var(--exp-brown-soft);
+  font-size: 0.84rem;
+  font-weight: 800;
+}
+
+.expenses .exp-rate-control .exp-amount-input {
+  width: 86px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 999px;
+  outline: none;
+  background: #fffdf8;
+  box-shadow: inset 0 0 0 1.5px var(--exp-line);
+  color: var(--exp-brown);
+  font-size: 0.86rem;
+  font-weight: 800;
+  text-align: center;
+  transition:
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.expenses .exp-rate-control .exp-amount-input:focus {
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1.5px var(--exp-orange),
+    0 0 0 3px rgba(255, 112, 46, 0.14);
+}
+
+/* Projected balance — the dark, warm statement card */
+
+.expenses .exp-projected-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  min-width: 0;
+  padding: 22px;
+  overflow: hidden;
+  border: 1.5px solid #4a3324;
+  border-radius: var(--exp-radius);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 112, 46, 0.4), rgba(255, 112, 46, 0) 48%),
+    radial-gradient(circle at 0% 100%, rgba(63, 155, 107, 0.3), rgba(63, 155, 107, 0) 46%),
+    #39271b;
+  box-shadow: 0 16px 38px rgba(57, 39, 27, 0.22);
+  color: #fffaf1;
+}
+
+.expenses .exp-projected-card::after {
+  content: '';
+  position: absolute;
+  right: -38px;
+  bottom: -48px;
+  width: 150px;
+  height: 150px;
+  border: 22px solid rgba(255, 250, 241, 0.05);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.expenses .exp-projected-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.expenses .exp-projected-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.expenses .exp-projected-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #ffe6d3;
+  font-size: 0.85rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.expenses .exp-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.expenses .exp-status.is-ok {
+  border: 1px solid rgba(120, 220, 170, 0.28);
+  background: rgba(74, 190, 128, 0.2);
+  color: #b9f3d3;
+}
+
+.expenses .exp-status.is-over {
+  border: 1px solid rgba(255, 150, 135, 0.32);
+  background: rgba(255, 122, 102, 0.22);
+  color: #ffc9c0;
+}
+
+.expenses .exp-projected-value {
+  margin-top: 2px;
+  color: #fffaf1;
+  font-size: clamp(2.05rem, 4.4vw, 2.95rem);
+  font-weight: 600;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+
+.expenses .exp-projected-card.is-over .exp-projected-value {
+  color: #ffc7b8;
+}
+
+.expenses .exp-projected-idr {
+  margin-top: -4px;
+  color: #e9d4c2;
+  font-size: 0.96rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.expenses .exp-progress {
+  display: flex;
+  gap: 2px;
+  height: 12px;
+  margin-top: 8px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: rgba(255, 250, 241, 0.14);
+}
+
+.expenses .exp-progress-spent,
+.expenses .exp-progress-upcoming {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.expenses .exp-progress-spent {
+  background: linear-gradient(90deg, #ff8c52, #ff702e);
+}
+
+.expenses .exp-progress-upcoming {
+  background: #ffc46b;
+}
+
+.expenses .exp-projected-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  color: #f1e1d2;
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.expenses .exp-projected-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.expenses .exp-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.expenses .exp-dot.spent {
+  background: var(--exp-orange);
+}
+
+.expenses .exp-dot.upcoming {
+  background: #ffc46b;
+}
+
+.expenses .exp-projected-caption {
+  color: #f4e5d8;
+  font-size: 0.82rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.expenses .exp-projected-note {
+  margin-top: auto;
+  padding-top: 2px;
+  color: #d6c0ad;
+  font-size: 0.78rem;
+  line-height: 1.45;
+}
+
+/* --------------------------------------------------------------------------
+   Stat strip
+   -------------------------------------------------------------------------- */
+
+.expenses .exp-stats {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.expenses .exp-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 15px 15px 14px;
+  border: 1.5px solid var(--exp-line);
+  border-radius: 20px;
+  background: var(--exp-card);
+  box-shadow: 0 8px 22px rgba(57, 39, 27, 0.05);
+}
+
+.expenses .exp-stat-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  margin-bottom: 3px;
+}
+
+.expenses .exp-stat-top .exp-icon-chip {
+  width: 30px;
+  height: 30px;
+  border-radius: 10px;
+}
+
+.expenses .exp-stat-label {
+  color: var(--exp-brown-muted);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.expenses .exp-stat-value {
+  color: var(--exp-brown);
+  font-size: clamp(1.08rem, 1.55vw, 1.36rem);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+.expenses .exp-stat.is-negative .exp-stat-value {
+  color: var(--exp-red);
+}
+
+.expenses .exp-stat-idr {
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 2px 8px;
+  border: 1px solid var(--exp-line);
+  border-radius: 999px;
+  background: var(--exp-cream);
+  color: var(--exp-brown-soft);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.38;
+  overflow-wrap: anywhere;
+}
+
+.expenses .exp-stat-sub {
+  margin-top: 2px;
+  color: var(--exp-brown-muted);
+  font-size: 0.75rem;
+  line-height: 1.38;
+}
+
+/* --------------------------------------------------------------------------
+   Breakdowns
+   -------------------------------------------------------------------------- */
+
+.expenses .exp-breakdowns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  align-items: start;
+}
+
+.expenses .exp-breakdown-card .exp-section-head {
+  margin-bottom: 16px;
+}
+
+.expenses .exp-breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.expenses .exp-breakdown-row {
+  min-width: 0;
+}
+
+.expenses .exp-breakdown-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 10px;
+  flex-wrap: wrap;
+}
+
+.expenses .exp-breakdown-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+  color: var(--exp-brown);
+  font-size: 0.88rem;
+  font-weight: 800;
+}
+
+.expenses .exp-breakdown-meta {
+  color: var(--exp-brown-muted);
+  font-size: 0.74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.expenses .exp-cat-avatar {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid var(--exp-line);
+  border-radius: 9px;
+  background: var(--exp-cream);
+  color: var(--cat-color, var(--exp-orange));
+}
+
+.expenses .exp-share-pill {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--exp-orange-soft);
+  color: var(--exp-orange-deep);
+  font-size: 0.7rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.expenses .exp-breakdown-value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  min-width: 0;
+  margin-left: auto;
+  text-align: right;
+}
+
+.expenses .exp-breakdown-value strong {
+  color: var(--exp-brown);
+  font-size: 0.98rem;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.expenses .exp-breakdown-value span {
+  color: var(--exp-brown-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.expenses .exp-bar {
+  display: flex;
+  gap: 2px;
+  height: 9px;
+  margin: 7px 0 6px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #f6eadb;
+}
+
+.expenses .exp-bar-spent,
+.expenses .exp-bar-upcoming {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.35s ease;
+}
+
+.expenses .exp-bar-spent {
+  background: linear-gradient(90deg, #ff8c52, #ff702e);
+}
+
+.expenses .exp-bar-upcoming {
+  background: #ffc46b;
+}
+
+.expenses .exp-breakdown-sub {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 12px;
+  color: var(--exp-brown-soft);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.expenses .exp-breakdown-sub b {
+  color: var(--exp-brown);
+  font-weight: 800;
+}
+
+.expenses .exp-breakdown-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  margin-top: 16px;
+  padding-top: 12px;
+  border-top: 1.5px dashed var(--exp-line);
+  color: var(--exp-brown-soft);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.expenses .exp-breakdown-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.expenses .exp-breakdown-legend .exp-legend-title {
+  color: var(--exp-brown-muted);
+}
+
+.expenses .exp-breakdown-empty {
+  padding: 20px 16px;
+  border: 1.5px dashed var(--exp-line-strong);
+  border-radius: 16px;
+  background: var(--exp-cream);
+  color: var(--exp-brown-muted);
+  font-size: 0.86rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+/* --------------------------------------------------------------------------
+   Cost list
+   -------------------------------------------------------------------------- */
+
+.expenses .exp-costs-card {
+  padding: 22px;
+}
+
+.expenses .exp-costs-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.expenses .exp-costs-title-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.expenses .exp-count-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--exp-orange-soft);
+  color: var(--exp-orange-deep);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.expenses .exp-search {
+  position: relative;
+  flex: 0 1 310px;
+  min-width: 200px;
+  width: 100%;
+}
+
+.expenses .exp-search > svg {
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--exp-brown-muted);
+  pointer-events: none;
+}
+
+.expenses .exp-search input {
+  width: 100%;
+  padding: 10px 38px 10px 38px;
+  border: 1.5px solid var(--exp-line-strong);
+  border-radius: 999px;
+  outline: none;
+  background: var(--exp-cream);
+  color: var(--exp-brown);
+  font-size: 0.88rem;
+  font-weight: 700;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.expenses .exp-search input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.expenses .exp-search input:focus {
+  border-color: var(--exp-orange);
+  background: #fffdf8;
+  box-shadow: 0 0 0 3px rgba(255, 112, 46, 0.14);
+}
+
+.expenses .exp-search-clear {
+  position: absolute;
+  right: 5px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--exp-brown-muted);
+  transform: translateY(-50%);
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.expenses .exp-search-clear:hover {
+  background: var(--exp-cream-deep);
+  color: var(--exp-brown);
+}
+
+.expenses .exp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.expenses .exp-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border: 1.5px solid var(--exp-line-strong);
+  border-radius: 999px;
+  background: var(--exp-cream);
+  color: var(--exp-brown-soft);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.2;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
+}
+
+.expenses .exp-chip:hover {
+  border-color: var(--exp-orange);
+  color: var(--exp-orange-deep);
+}
+
+.expenses .exp-chip[aria-pressed='true'] {
+  border-color: var(--exp-brown);
+  background: var(--exp-brown);
+  color: #fffaf1;
+  box-shadow: 0 3px 0 rgba(57, 39, 27, 0.24);
+}
+
+.expenses .exp-chip-count {
+  min-width: 20px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(57, 39, 27, 0.08);
+  font-size: 0.7rem;
+  font-weight: 800;
+  text-align: center;
+}
+
+.expenses .exp-chip[aria-pressed='true'] .exp-chip-count {
+  background: rgba(255, 250, 241, 0.18);
+}
+
+/* Add extra expense form */
+
+.expenses .exp-add-form {
+  margin-bottom: 18px;
+  padding: 18px;
+  border: 1.5px solid var(--exp-line-strong);
+  border-radius: 20px;
+  background: linear-gradient(135deg, #fff2e3, #fff9ef);
+  animation: expenses-pop 0.22s ease;
+}
+
+.expenses .exp-add-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.expenses .exp-add-head .exp-section-title {
+  font-size: 1.12rem;
+}
+
+.expenses .exp-add-close {
+  margin-left: auto;
+}
+
+.expenses .exp-add-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.expenses .exp-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.expenses .exp-form-field.exp-span-2 {
+  grid-column: 1 / -1;
+}
+
+.expenses .exp-form-field > span:first-child {
+  color: var(--exp-brown-soft);
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  line-height: 1.3;
+}
+
+.expenses .exp-text-input,
+.expenses .exp-select {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--exp-line-strong);
+  border-radius: 12px;
+  outline: none;
+  background: #fffdf8;
+  color: var(--exp-brown);
+  font-size: 0.9rem;
+  font-weight: 700;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.expenses .exp-text-input:focus,
+.expenses .exp-select:focus {
+  border-color: var(--exp-orange);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 112, 46, 0.14);
+}
+
+.expenses .exp-select-wrap {
+  position: relative;
+  display: block;
+}
+
+.expenses .exp-select-wrap > svg {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  color: var(--exp-brown-muted);
+  pointer-events: none;
+  transform: translateY(-50%);
+}
+
+.expenses .exp-select {
+  padding-right: 34px;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.expenses .exp-form-money {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 42px;
+  padding: 0 12px;
+  border: 1.5px solid var(--exp-line-strong);
+  border-radius: 12px;
+  background: #fffdf8;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.expenses .exp-form-money:focus-within {
+  border-color: var(--exp-orange);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(255, 112, 46, 0.14);
+}
+
+.expenses .exp-form-money > span {
+  flex: 0 0 auto;
+  color: var(--exp-brown-muted);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.expenses .exp-form-money input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--exp-brown);
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.expenses .exp-amount-input::placeholder,
+.expenses .exp-text-input::placeholder,
+.expenses .exp-form-money input::placeholder,
+.expenses .exp-search input::placeholder {
+  color: var(--exp-brown-muted);
+  font-weight: 700;
+  opacity: 0.82;
+}
+
+.expenses .exp-form-error {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding: 8px 11px;
+  border-radius: 10px;
+  background: var(--exp-red-soft);
+  color: var(--exp-red);
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.4;
+}
+
+.expenses .exp-add-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 14px;
+}
+
+.expenses .exp-add-actions .exp-btn {
+  padding: 9px 16px;
+  font-size: 0.86rem;
+}
+
+/* Day groups + items */
+
+.expenses .exp-day-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.expenses .exp-day-group {
+  min-width: 0;
+}
+
+.expenses .exp-day-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.expenses .exp-day-title {
+  color: var(--exp-brown);
+  font-size: 0.96rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1.2;
+}
+
+.expenses .exp-day-count {
+  padding: 2px 8px;
+  border: 1px solid var(--exp-line);
+  border-radius: 999px;
+  background: var(--exp-cream);
+  color: var(--exp-brown-muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.expenses .exp-day-line {
+  flex: 1 1 auto;
+  height: 2px;
+  border-radius: 2px;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--exp-line-strong) 0 6px,
+    transparent 6px 11px
+  );
+}
+
+.expenses .exp-items {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.expenses .exp-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px;
+  border: 1.5px solid var(--exp-line);
+  border-radius: 18px;
+  background: var(--exp-card);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+  animation: expenses-fade 0.2s ease;
+}
+
+.expenses .exp-item:hover {
+  border-color: var(--exp-line-strong);
+  box-shadow: 0 8px 20px rgba(57, 39, 27, 0.06);
+}
+
+.expenses .exp-item-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.expenses .exp-item-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  border: 1.5px solid var(--exp-line);
+  border-radius: 13px;
+  background: var(--exp-cream);
+  color: var(--cat-color, var(--exp-orange));
+}
+
+.expenses .exp-item-info {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.expenses .exp-item-name-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.expenses .exp-item-name {
+  color: var(--exp-brown);
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.28;
+  overflow-wrap: anywhere;
+}
+
+.expenses .exp-kind {
+  padding: 3px 7px;
+  border-radius: 999px;
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.045em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.expenses .exp-kind.is-activity {
+  background: var(--exp-amber-soft);
+  color: #8a5a0e;
+}
+
+.expenses .exp-kind.is-extra {
+  background: var(--exp-orange-soft);
+  color: var(--exp-orange-deep);
+}
+
+.expenses .exp-item-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--exp-brown-muted);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.expenses .exp-cat-dot {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.expenses .exp-item-fields {
+  display: grid;
+  grid-template-columns: repeat(2, 132px) auto;
+  gap: 10px;
+  align-items: end;
+}
+
+.expenses .exp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.expenses .exp-field-label {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--exp-brown-muted);
+  font-size: 0.67rem;
+  font-weight: 800;
+  letter-spacing: 0.055em;
+  line-height: 1.3;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.expenses .exp-field-label em {
+  padding: 1px 5px;
+  border: 1px solid var(--exp-line);
+  border-radius: 999px;
+  background: var(--exp-cream);
+  color: var(--exp-brown-muted);
+  font-size: 0.6rem;
+  font-style: normal;
+  letter-spacing: 0.02em;
+}
+
+.expenses .exp-money-input {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 0 9px;
+  border: 1.5px solid var(--exp-line-strong);
+  border-radius: 12px;
+  background: var(--exp-cream);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+
+.expenses .exp-money-input:focus-within {
+  border-color: var(--exp-orange);
+  background: #fffdf8;
+  box-shadow: 0 0 0 3px rgba(255, 112, 46, 0.14);
+}
+
+.expenses .exp-money-input > span {
+  flex: 0 0 auto;
+  color: var(--exp-brown-muted);
+  font-size: 0.74rem;
+  font-weight: 800;
+}
+
+.expenses .exp-money-input .exp-amount-input {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+  padding: 8px 2px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: var(--exp-brown);
+  font-size: 0.9rem;
+  font-weight: 800;
+}
+
+.expenses .exp-money-input.is-unpaid {
+  border-style: dashed;
+  background: transparent;
+}
+
+.expenses .exp-money-input.is-unpaid .exp-amount-input::placeholder {
+  color: var(--exp-brown-muted);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.expenses .exp-field-conv {
+  min-height: 1.05em;
+  overflow: hidden;
+  color: var(--exp-brown-muted);
+  font-size: 0.71rem;
+  font-weight: 700;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.expenses .exp-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+}
+
+.expenses .exp-paid-toggle {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 10px;
+  border: 1.5px solid var(--exp-line);
+  border-radius: 999px;
+  background: var(--exp-cream);
+  color: var(--exp-brown-soft);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.expenses .exp-paid-toggle:hover {
+  border-color: var(--exp-green);
+}
+
+.expenses .exp-paid-toggle.is-paid {
+  border-color: #b6e1cb;
+  background: var(--exp-green-soft);
+  color: var(--exp-green-deep);
+}
+
+.expenses .exp-check-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  border: 0;
+  white-space: nowrap;
+}
+
+.expenses .exp-check-ui {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid var(--exp-line-strong);
+  border-radius: 6px;
+  background: #fffdf8;
+  color: #fff;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.expenses .exp-check-ui svg {
+  opacity: 0;
+}
+
+.expenses .exp-check-input:checked + .exp-check-ui {
+  border-color: var(--exp-green);
+  background: var(--exp-green);
+}
+
+.expenses .exp-check-input:checked + .exp-check-ui svg {
+  opacity: 1;
+}
+
+.expenses .exp-check-input:focus-visible + .exp-check-ui {
+  outline: 3px solid rgba(255, 112, 46, 0.5);
+  outline-offset: 2px;
+}
+
+.expenses .exp-icon-btn {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--exp-brown-muted);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.expenses .exp-icon-btn:hover {
+  border-color: var(--exp-line);
+  background: var(--exp-cream);
+  color: var(--exp-brown);
+}
+
+.expenses .exp-icon-btn.danger:hover {
+  border-color: transparent;
+  background: var(--exp-red-soft);
+  color: var(--exp-red);
+}
+
+.expenses .exp-add-close:hover {
+  border-color: var(--exp-line-strong);
+  background: #fffdf8;
+  color: var(--exp-brown);
+}
+
+/* Empty state */
+
+.expenses .exp-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 34px 18px;
+  border: 1.5px dashed var(--exp-line-strong);
+  border-radius: 18px;
+  background: var(--exp-cream);
+  text-align: center;
+}
+
+.expenses .exp-empty-icon {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  margin-bottom: 4px;
+  border-radius: 16px;
+  background: var(--exp-orange-soft);
+  color: var(--exp-orange-deep);
+}
+
+.expenses .exp-empty h3 {
+  color: var(--exp-brown);
+  font-family: 'Fredoka Variable', 'Fredoka', 'Nunito Variable', 'Nunito', sans-serif;
+  font-size: 1.08rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.expenses .exp-empty p {
+  max-width: 44ch;
+  color: var(--exp-brown-muted);
+  font-size: 0.86rem;
+  line-height: 1.5;
+}
+
+.expenses .exp-empty .exp-btn {
+  margin-top: 8px;
+  padding: 10px 17px;
+  font-size: 0.86rem;
+}
+
+.expenses .exp-footer-hint {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  padding: 0 2px;
+  color: var(--exp-brown-muted);
+  font-size: 0.76rem;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.expenses .exp-footer-hint svg {
+  flex: 0 0 auto;
+}
+
+/* Undo toast */
+
+.expenses .exp-toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 32px);
+  padding: 10px 12px 10px 16px;
+  border-radius: 999px;
+  background: var(--exp-brown);
+  box-shadow: 0 16px 36px rgba(57, 39, 27, 0.28);
+  color: #fffaf1;
+  font-size: 0.86rem;
+  font-weight: 700;
+  line-height: 1.35;
+  transform: translateX(-50%);
+  animation: expenses-toast-in 0.22s ease;
+}
+
+.expenses .exp-toast > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.expenses .exp-toast button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--exp-orange);
+  color: #fffaf1;
+  font-size: 0.8rem;
+  font-weight: 800;
+  line-height: 1.2;
+  transition: background-color 0.15s ease;
+}
+
+.expenses .exp-toast button:hover {
+  background: #ff834b;
+}
+
+/* --------------------------------------------------------------------------
+   Animations
+   -------------------------------------------------------------------------- */
+
+@keyframes expenses-pop {
+  from {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes expenses-fade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes expenses-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   Responsive
+   -------------------------------------------------------------------------- */
+
+@media (max-width: 1040px) {
+  .expenses .exp-stats {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .expenses .exp-stat {
+    grid-column: span 2;
+  }
+
+  .expenses .exp-stat:nth-child(4),
+  .expenses .exp-stat:nth-child(5) {
+    grid-column: span 3;
+  }
+}
+
+@media (max-width: 920px) {
+  .expenses .exp-hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .expenses .exp-breakdowns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 800px) {
+  .expenses {
+    padding-bottom: 88px;
+  }
+
+  .expenses .exp-toast {
+    bottom: 82px;
+  }
+
+  .expenses .exp-item {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .expenses .exp-item-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .expenses .exp-item-actions {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    height: auto;
+  }
+}
+
+@media (max-width: 620px) {
+  .expenses {
+    gap: 16px;
+    padding: 16px 14px 44px;
+  }
+
+  .expenses .exp-card,
+  .expenses .exp-projected-card {
+    padding: 18px;
+    border-radius: 22px;
+  }
+
+  .expenses .exp-costs-card {
+    padding: 18px 16px;
+  }
+
+  .expenses .exp-stats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .expenses .exp-stat,
+  .expenses .exp-stat:nth-child(4),
+  .expenses .exp-stat:nth-child(5) {
+    grid-column: auto;
+  }
+
+  .expenses .exp-stat:last-child {
+    grid-column: 1 / -1;
+  }
+
+  .expenses .exp-costs-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .expenses .exp-search {
+    flex: 1 1 auto;
+    max-width: none;
+    min-width: 0;
+  }
+
+  .expenses .exp-add-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .expenses .exp-form-field.exp-span-2 {
+    grid-column: auto;
+  }
+
+  .expenses .exp-add-actions {
+    justify-content: stretch;
+  }
+
+  .expenses .exp-add-actions .exp-btn {
+    flex: 1 1 140px;
+  }
+
+  .expenses .exp-breakdown-card .exp-section-head {
+    margin-bottom: 14px;
+  }
+
+  .expenses .exp-item {
+    padding: 12px;
+  }
+
+  .expenses .exp-add-trigger {
+    margin-bottom: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .expenses .exp-title {
+    font-size: 2rem;
+  }
+
+  .expenses .exp-projected-top {
+    align-items: flex-start;
+  }
+
+  .expenses .exp-rate-row {
+    align-items: flex-start;
+  }
+
+  .expenses .exp-add-trigger {
+    width: 100%;
+  }
+
+  .expenses .exp-toast {
+    bottom: 82px;
+    width: max-content;
+    border-radius: 20px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .expenses *,
+  .expenses *::before,
+  .expenses *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
