@@ -6,22 +6,34 @@ import {
   CalendarDays,
   Footprints,
   Pencil,
+  StickyNote,
 } from "lucide-react";
-import {
-  type Activity,
-  useText,
-  useTrip,
-  dateAt,
-  days,
-  places,
-  local,
-} from "./store";
+import { type Activity, useText, useTrip, dateAt, places } from "./store";
 import { Photo } from "./Explore";
 import { categories } from "./categories";
 import { lazy, Suspense } from "react";
 import { motion, useReducedMotion } from "motion/react";
 const Sparkles = lazy(() => import("./Sparkles"));
 const minutes = (s: string) => Number(s.slice(0, 2)) * 60 + Number(s.slice(3));
+function zonedNow(zone: string, at = new Date()) {
+  try {
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: zone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      hourCycle: "h23",
+    }).formatToParts(at);
+    const part = (type: string) =>
+      parts.find((p) => p.type === type)?.value || "";
+    const hour = part("hour") === "24" ? "00" : part("hour");
+    return `${part("year")}-${part("month")}-${part("day")}T${hour}:${part("minute")}`;
+  } catch {
+    return new Date(at.getTime() + 8 * 3600000).toISOString().slice(0, 16);
+  }
+}
 export default function Timeline({
   edit,
   dates,
@@ -33,8 +45,10 @@ export default function Timeline({
 }) {
   const reduce = useReducedMotion(),
     t = useText(),
-    { lang, start, activities, patch } = useTrip();
-  const [now, tick] = useState(local()),
+    { lang, start, name, days, zone, activities, patch } = useTrip();
+  const timeZone = zone || "Asia/Kuala_Lumpur",
+    lastDay = days.length ? days[days.length - 1] : 0,
+    [now, tick] = useState(zonedNow(timeZone)),
     [day, set] = useState(
       focusDay ??
         Math.max(
@@ -42,29 +56,38 @@ export default function Timeline({
           days.findIndex(
             (d) =>
               dateAt(start, d).toISOString().slice(0, 10) ===
-              local().slice(0, 10),
+              zonedNow(timeZone).slice(0, 10),
           ),
         ),
     ),
     [reward, show] = useState(0);
   useEffect(() => {
-    const timer = setInterval(() => tick(local()), 15000);
+    tick(zonedNow(timeZone));
+    const timer = setInterval(() => tick(zonedNow(timeZone)), 15000);
     return () => clearInterval(timer);
-  }, []);
+  }, [timeZone]);
   useEffect(() => {
     if (focusDay !== undefined) set(focusDay);
   }, [focusDay]);
-  const list = activities
-      .filter((a) => a.day === day)
+  useEffect(() => {
+    if (days.length && !days.includes(day)) set(lastDay);
+  }, [days, day, lastDay]);
+  const currentDay = days.includes(day) ? day : lastDay,
+    list = activities
+      .filter((a) => a.day === currentDay)
       .sort((a, b) => a.time.localeCompare(b.time)),
     done = list.filter((a) => a.done).length;
   const time = now.slice(11, 16),
-    today = now.startsWith(dateAt(start, day).toISOString().slice(0, 10));
-  const pos = list.findIndex((a) => a.time > time);
+    today = now.startsWith(
+      dateAt(start, currentDay).toISOString().slice(0, 10),
+    );
+  const clock = (a: Activity) =>
+    minutes(a.time) + (a.zone === "Asia/Jakarta" ? 60 : 0);
+  const pos = list.findIndex((a) => clock(a) > minutes(time));
   const current = (pos < 0 ? list.length : pos) - 1;
   const underway =
     current >= 0 &&
-    minutes(time) < minutes(list[current].time) + list[current].duration;
+    minutes(time) < clock(list[current]) + list[current].duration;
   const line = (
     <div className="now">
       {time} · {t("Now", "Sekarang")}
@@ -74,14 +97,14 @@ export default function Timeline({
     <div className="timeline">
       <div className="row">
         <h1>{t("Timeline", "Jadwal")}</h1>
-        <button className="primary" onClick={() => edit(day)}>
+        <button className="primary" onClick={() => edit(currentDay)}>
           <Plus size={18} />
           {t("Add activity", "Tambah")}
         </button>
       </div>
       <button className="date" onClick={dates}>
         <CalendarDays size={17} />
-        Penang ·{" "}
+        {name || "Penang"} ·{" "}
         {dateAt(start, 0).toLocaleDateString(lang, {
           month: "long",
           year: "numeric",
@@ -91,7 +114,7 @@ export default function Timeline({
       <div className="days">
         {days.map((d) => (
           <button
-            className={d === day ? "on" : ""}
+            className={d === currentDay ? "on" : ""}
             key={d}
             onClick={() => set(d)}
           >
@@ -127,7 +150,7 @@ export default function Timeline({
         const p = places.find((p) => p.id === a.placeId),
           [Icon, en, id, color] = categories[p?.category || "art"];
         const gap = i
-          ? minutes(a.time) - minutes(list[i - 1].time) - list[i - 1].duration
+          ? clock(a) - clock(list[i - 1]) - list[i - 1].duration
           : 0;
         return (
           <div key={a.id}>
@@ -143,15 +166,16 @@ export default function Timeline({
                 <div
                   className="cursor"
                   style={{
-                    top:
-                      ((minutes(time) - minutes(a.time)) / a.duration) * 100 +
-                      "%",
+                    top: ((minutes(time) - clock(a)) / a.duration) * 100 + "%",
                   }}
                 >
                   {line}
                 </div>
               )}
-              <time>{a.time}</time>
+              <time>
+                {a.time}
+                {a.zone === "Asia/Jakarta" ? " WIB" : ""}
+              </time>
               <button
                 className={"check " + (a.done ? "complete" : "")}
                 aria-label={t("Check in", "Tandai selesai")}
@@ -167,7 +191,7 @@ export default function Timeline({
               >
                 {a.done && <Check size={17} />}
               </button>
-              <button className="activity" onClick={() => edit(day, a)}>
+              <button className="activity" onClick={() => edit(currentDay, a)}>
                 {p && <Photo p={p} />}
                 <span style={{ color }}>
                   <Icon size={16} />
@@ -178,6 +202,12 @@ export default function Timeline({
                   <Clock size={15} />
                   {a.duration} {t("min", "menit")} · RM {a.cost}
                 </span>
+                {a.notes?.trim() && (
+                  <span className="activity-notes">
+                    <StickyNote size={15} />
+                    {a.notes}
+                  </span>
+                )}
                 <Pencil size={16} />
               </button>
             </div>

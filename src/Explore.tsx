@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import {
   Search,
   Heart,
@@ -9,12 +9,23 @@ import {
   Plus,
   LayoutGrid,
   ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Clock,
+  Globe,
+  Phone,
   Map as MapIcon,
   List,
   CalendarCheck,
 } from "lucide-react";
 import { useTrip, useText, matchesPlace, places, type Place, dateAt } from "./store";
 import { categories } from "./categories";
+import photos from "./photos.json";
+import details from "./details.json";
+type Shot = { file: string; author: string; license: string; source: string };
+type Facts = { hours?: string; website?: string; phone?: string };
+const galleries = photos as Record<string, Shot[]>,
+  facts = details as Record<string, Facts>;
 const MapView = lazy(() => import("./MapView"));
 function source(p: Place) {
   const original = p.photo;
@@ -39,15 +50,26 @@ export function Photo({ p }: { p: Place }) {
           "hotel",
         ].indexOf(p.category);
   const url = p.photo ? "/pics/" + p.id + ".webp" : "";
-  return url && !failed ? (
-    <img
-      className="photo"
-      loading="lazy"
-      alt={p.name}
-      src={url}
-      onError={() => fail(true)}
-    />
-  ) : (
+  if (url && !failed)
+    return (
+      <img
+        className="photo"
+        loading="lazy"
+        alt={p.name}
+        src={url}
+        onError={() => fail(true)}
+      />
+    );
+  // Categories without an illustration tile fall back to their icon on a tint.
+  if (tile < 0) {
+    const [Icon, , , color] = categories[p.category];
+    return (
+      <div className="photo" style={{ background: color + "22", color }}>
+        <Icon size={52} strokeWidth={1.8} />
+      </div>
+    );
+  }
+  return (
     <div
       className="photo"
       style={{
@@ -74,6 +96,123 @@ export function Photo({ p }: { p: Place }) {
     </div>
   );
 }
+function Gallery({ p }: { p: Place }) {
+  const shots = galleries[p.id] ?? [],
+    [index, setIndex] = useState(0),
+    start = useRef(0),
+    t = useText();
+  useEffect(() => {
+    for (const s of shots) new Image().src = "/" + s.file;
+  }, [p.id]);
+  if (!shots.length)
+    return (
+      <>
+        <Photo p={p} />
+        {p.photo && (
+          <a
+            className="credit"
+            target="_blank"
+            rel="noreferrer"
+            href={source(p)}
+          >
+            {t("Photo credits", "Kredit foto")} · Wikimedia Commons
+          </a>
+        )}
+      </>
+    );
+  const shot = shots[index % shots.length],
+    step = (d: number) =>
+      setIndex((i) => (i + d + shots.length) % shots.length);
+  return (
+    <>
+      <div
+        className="gallery"
+        onTouchStart={(e) => (start.current = e.touches[0].clientX)}
+        onTouchEnd={(e) => {
+          const dx = e.changedTouches[0].clientX - start.current;
+          if (dx > 40) step(-1);
+          else if (dx < -40) step(1);
+        }}
+      >
+        <img className="photo" src={"/" + shot.file} alt={p.name} />
+        {shots.length > 1 && (
+          <>
+            <button
+              className="prev"
+              aria-label={t("Previous photo", "Foto sebelumnya")}
+              onClick={() => step(-1)}
+            >
+              <ChevronLeft size={20} />
+            </button>
+            <button
+              className="next"
+              aria-label={t("Next photo", "Foto berikutnya")}
+              onClick={() => step(1)}
+            >
+              <ChevronRight size={20} />
+            </button>
+            <small className="count">
+              {index + 1} / {shots.length}
+            </small>
+          </>
+        )}
+      </div>
+      <a className="credit" target="_blank" rel="noreferrer" href={shot.source}>
+        {t("Photo", "Foto")} · {shot.author} · {shot.license}
+      </a>
+    </>
+  );
+}
+function Facts({ id }: { id: string }) {
+  const f = facts[id],
+    t = useText();
+  if (!f || !(f.hours || f.website || f.phone)) return null;
+  return (
+    <>
+      <dl className="facts">
+        {f.hours && (
+          <div>
+            <dt>
+              <Clock size={15} />
+              {t("Hours", "Jam buka")}
+            </dt>
+            <dd>{f.hours}</dd>
+          </div>
+        )}
+        {f.website && (
+          <div>
+            <dt>
+              <Globe size={15} />
+              {t("Website", "Situs web")}
+            </dt>
+            <dd>
+              <a href={f.website} target="_blank" rel="noreferrer">
+                {f.website.replace(/^https?:\/\/(www\.)?/, "").replace(/\/$/, "")}
+              </a>
+            </dd>
+          </div>
+        )}
+        {f.phone && (
+          <div>
+            <dt>
+              <Phone size={15} />
+              {t("Phone", "Telepon")}
+            </dt>
+            <dd>
+              <a href={"tel:" + f.phone.replace(/[^\d+]/g, "")}>{f.phone}</a>
+            </dd>
+          </div>
+        )}
+      </dl>
+      <p className="note">
+        {t(
+          "Details can change. Confirm before visiting.",
+          "Detail dapat berubah. Konfirmasi sebelum berkunjung.",
+        )}
+      </p>
+    </>
+  );
+}
 export default function Explore({
   add,
   dates,
@@ -81,7 +220,7 @@ export default function Explore({
   add: (p: Place) => void;
   dates: () => void;
 }) {
-  const { lang, start, saved, activities, patch } = useTrip(),
+  const { lang, start, name, days, saved, activities, patch } = useTrip(),
     t = useText();
   const [query, search] = useState(""),
     [filter, set] = useState("all"),
@@ -105,11 +244,12 @@ export default function Explore({
       : (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99),
   );
   const date = (i: number) =>
-    dateAt(start, i).toLocaleDateString(lang, {
-      day: "numeric",
-      month: "short",
-      timeZone: "UTC",
-    });
+      dateAt(start, i).toLocaleDateString(lang, {
+        day: "numeric",
+        month: "short",
+        timeZone: "UTC",
+      }),
+    lastDay = days.length ? days[days.length - 1] : 0;
   function heart(p: Place) {
     const yes = saved.includes(p.id);
     return (
@@ -191,10 +331,11 @@ export default function Explore({
           <ChevronDown size={18} />
         </button>
         <div className="banner">
-          <h1>Penang</h1>
+          <h1>{name || "Penang"}</h1>
           <button onClick={dates}>
             <CalendarDays size={15} />
-            {date(0)} – {date(4)}
+            {date(0)}
+            {lastDay > 0 ? " – " + date(lastDay) : ""}
             <ChevronDown size={14} />
           </button>
         </div>
@@ -237,17 +378,7 @@ export default function Explore({
         </div>
         {active && (
           <div className="detail" key={active.id}>
-            <Photo p={active} />
-            {active.photo && (
-              <a
-                className="credit"
-                target="_blank"
-                rel="noreferrer"
-                href={source(active)}
-              >
-                {t("Photo credits", "Kredit foto")} · Wikimedia Commons
-              </a>
-            )}
+            <Gallery p={active} />
             <button
               className="close"
               aria-label={t("Close", "Tutup")}
@@ -265,6 +396,7 @@ export default function Explore({
               {active.address}
             </span>
             <p>{lang === "en" ? active.en : active.idn}</p>
+            <Facts id={active.id} />
             <strong>
               {t("Estimated cost", "Estimasi biaya")} · RM {active.cost}
             </strong>

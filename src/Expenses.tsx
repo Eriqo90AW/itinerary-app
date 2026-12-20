@@ -44,14 +44,15 @@ import type { LucideIcon } from 'lucide-react';
 import { places, useTrip } from './store';
 import type { Activity, Expense } from './store';
 import {
-  TRIP_DAY_COUNT,
   buildCostLines,
   computeTotals,
-  formatIDR,
   formatMYR,
+  formatRupiah,
   normalizeCategory,
+  toIDR,
+  toMYR,
 } from './totals';
-import type { CostLine } from './totals';
+import type { CostLine, Currency } from './totals';
 import './expenses.css';
 
 /* ------------------------------------------------------------------ */
@@ -114,9 +115,10 @@ const en = {
   paidCheck: 'Paid',
   unpaid: 'Unpaid',
   paidAria: (name: string) => `Mark ${name} as paid`,
-  plannedAria: (name: string) => `Planned cost for ${name} in MYR`,
-  actualAria: (name: string) =>
-    `Actual paid amount for ${name} in MYR, leave blank if unpaid`,
+  plannedAria: (name: string, currency: Currency) =>
+    `Planned cost for ${name} in ${currency}`,
+  actualAria: (name: string, currency: Currency) =>
+    `Actual paid amount for ${name} in ${currency}, leave blank if unpaid`,
   activityKind: 'Activity',
   extraKind: 'Extra',
   deleteExtra: 'Delete extra expense',
@@ -134,8 +136,9 @@ const en = {
   namePlaceholder: 'e.g. Airport parking, souvenirs, coffee',
   formCategory: 'Category',
   formDay: 'Day',
-  formPlanned: 'Planned cost (MYR)',
-  formActual: 'Paid so far (MYR, optional)',
+  formCurrency: 'Currency',
+  formPlanned: (currency: Currency) => `Planned cost (${currency})`,
+  formActual: (currency: Currency) => `Paid so far (${currency}, optional)`,
   formActualPlaceholder: 'Leave blank if unpaid',
   formCostPlaceholder: '0.00',
   saveAdd: 'Save expense',
@@ -143,7 +146,11 @@ const en = {
   errName: 'Give this expense a short name.',
   errCost: 'Enter a planned cost of 0 or more.',
   errActual: 'Paid amount must be 0 or more, or left blank.',
-  footerHint: 'IDR values follow the exchange rate at the top.',
+  withBuffer: 'With buffer',
+  withBufferSub: (pct: number) =>
+    pct > 0 ? `Projected + ${pct}% MYR reserve` : 'Projected + no reserve',
+  footerHint:
+    'MYR costs convert at the rate above; IDR costs stay in rupiah. Reserve applies to MYR costs only.',
 };
 
 type Copy = typeof en;
@@ -202,9 +209,10 @@ const id: Copy = {
   paidCheck: 'Lunas',
   unpaid: 'Belum bayar',
   paidAria: (name: string) => `Tandai ${name} sudah dibayar`,
-  plannedAria: (name: string) => `Rencana biaya ${name} dalam MYR`,
-  actualAria: (name: string) =>
-    `Jumlah aktual yang dibayar untuk ${name} dalam MYR, kosongkan jika belum bayar`,
+  plannedAria: (name: string, currency: Currency) =>
+    `Rencana biaya ${name} dalam ${currency}`,
+  actualAria: (name: string, currency: Currency) =>
+    `Jumlah aktual yang dibayar untuk ${name} dalam ${currency}, kosongkan jika belum bayar`,
   activityKind: 'Aktivitas',
   extraKind: 'Tambahan',
   deleteExtra: 'Hapus pengeluaran tambahan',
@@ -222,8 +230,9 @@ const id: Copy = {
   namePlaceholder: 'Contoh: Parkir bandara, oleh-oleh, kopi',
   formCategory: 'Kategori',
   formDay: 'Hari',
-  formPlanned: 'Rencana biaya (MYR)',
-  formActual: 'Sudah dibayar (MYR, opsional)',
+  formCurrency: 'Mata uang',
+  formPlanned: (currency: Currency) => `Rencana biaya (${currency})`,
+  formActual: (currency: Currency) => `Sudah dibayar (${currency}, opsional)`,
   formActualPlaceholder: 'Kosongkan jika belum bayar',
   formCostPlaceholder: '0.00',
   saveAdd: 'Simpan pengeluaran',
@@ -231,7 +240,11 @@ const id: Copy = {
   errName: 'Beri nama singkat untuk pengeluaran ini.',
   errCost: 'Masukkan rencana biaya 0 atau lebih.',
   errActual: 'Jumlah dibayar harus 0 atau lebih, atau dikosongkan.',
-  footerHint: 'Nilai IDR mengikuti kurs di bagian atas.',
+  withBuffer: 'Dengan buffer',
+  withBufferSub: (pct: number) =>
+    pct > 0 ? `Proyeksi + cadangan MYR ${pct}%` : 'Proyeksi tanpa cadangan',
+  footerHint:
+    'Biaya MYR dikonversi dengan kurs di atas; biaya IDR tetap dalam rupiah. Cadangan hanya untuk biaya MYR.',
 };
 
 const copy: Record<Lang, Copy> = { en, id };
@@ -357,6 +370,36 @@ function roundTo(value: number, decimals = 2): number {
   const factor = 10 ** decimals;
   const rounded = Math.round((value + Number.EPSILON) * factor) / factor;
   return Object.is(rounded, -0) ? 0 : rounded;
+}
+
+function currencyPrefix(currency: Currency): string {
+  return currency === 'IDR' ? 'Rp' : 'RM';
+}
+
+/** Show the equivalent in the other currency for an amount in its original currency. */
+function convertedAmountText(amount: number, currency: Currency, rate: number): string {
+  return currency === 'IDR'
+    ? formatMYR(toMYR(amount, 'IDR', rate))
+    : formatRupiah(toIDR(amount, 'MYR', rate));
+}
+
+function myrEquivalent(amountInIdr: number, rate: number): string {
+  return formatMYR(toMYR(amountInIdr, 'IDR', rate));
+}
+
+function deriveDays(activities: readonly Activity[], expenses: readonly Expense[]): number[] {
+  let maxDay = 0;
+  for (const activity of activities) {
+    if (typeof activity.day === 'number' && Number.isFinite(activity.day)) {
+      maxDay = Math.max(maxDay, Math.trunc(activity.day));
+    }
+  }
+  for (const expense of expenses) {
+    if (typeof expense.day === 'number' && Number.isFinite(expense.day)) {
+      maxDay = Math.max(maxDay, Math.trunc(expense.day));
+    }
+  }
+  return Array.from({ length: maxDay + 1 }, (_, day) => day);
 }
 
 function makeExtraId(): string {
@@ -516,6 +559,7 @@ interface AddFormState {
   name: string;
   category: string;
   day: number;
+  currency: Currency;
   cost: string;
   actual: string;
 }
@@ -526,14 +570,37 @@ interface UndoState {
 }
 
 export default function Expenses() {
-  const { lang, budget, rate, activities, expenses, patch } = useTrip();
+  const trip = useTrip();
+  const { lang, budget, rate, activities, expenses, patch } = trip;
+  const rawDays = (trip as typeof trip & { days?: number[] }).days;
+  const rawReserve = (trip as typeof trip & { reserve?: number }).reserve;
+  const reserve =
+    typeof rawReserve === 'number' && Number.isFinite(rawReserve)
+      ? Math.max(0, rawReserve)
+      : 0.1;
   const t: Copy = lang === 'id' ? copy.id : copy.en;
+
+  const days = useMemo(() => {
+    const source =
+      Array.isArray(rawDays) && rawDays.length > 0
+        ? rawDays
+        : deriveDays(activities, expenses);
+    const clean = Array.from(
+      new Set(
+        source
+          .filter((day) => typeof day === 'number' && Number.isFinite(day))
+          .map((day) => Math.trunc(day)),
+      ),
+    ).sort((a, b) => a - b);
+    return clean.length > 0 ? clean : [0];
+  }, [rawDays, activities, expenses]);
 
   const [adding, setAdding] = useState(false);
   const [form, setForm] = useState<AddFormState>({
     name: '',
     category: 'food',
     day: 0,
+    currency: 'MYR',
     cost: '',
     actual: '',
   });
@@ -548,11 +615,14 @@ export default function Expenses() {
   );
 
   const lines = useMemo(
-    () => buildCostLines(activities, expenses, placeCategories),
-    [activities, expenses, placeCategories],
+    () => buildCostLines(activities, expenses, placeCategories, days),
+    [activities, expenses, placeCategories, days],
   );
 
-  const totals = useMemo(() => computeTotals(lines, budget), [lines, budget]);
+  const totals = useMemo(
+    () => computeTotals(lines, budget, { rate, reserve, days }),
+    [lines, budget, rate, reserve, days],
+  );
 
   const categoryOptions = useMemo(() => {
     const seen = new Set<string>(DEFAULT_CATEGORIES);
@@ -618,6 +688,7 @@ export default function Expenses() {
     ? Math.min(100 - spentWidth, Math.max(0, (totals.upcoming / totals.budget) * 100))
     : 0;
   const maxDayProjected = Math.max(0, ...totals.byDay.map((day) => day.projected));
+  const reservePct = Math.round(totals.reserveRate * 10000) / 100;
 
   /* ---------------- store mutations ---------------- */
 
@@ -686,10 +757,13 @@ export default function Expenses() {
     const preferred = categoryOptions.some((option) => option.value === 'food')
       ? 'food'
       : (categoryOptions[0]?.value ?? 'other');
+    const preferredDay =
+      typeof dayFilter === 'number' && days.includes(dayFilter) ? dayFilter : (days[0] ?? 0);
     setForm({
       name: '',
       category: preferred,
-      day: typeof dayFilter === 'number' ? dayFilter : 0,
+      day: preferredDay,
+      currency: 'MYR',
       cost: '',
       actual: '',
     });
@@ -727,10 +801,11 @@ export default function Expenses() {
       return;
     }
 
-    const newExpense: Expense = {
+    const newExpense: Expense & { currency: Currency } = {
       id: makeExtraId(),
       name,
       day: form.day,
+      currency: form.currency,
       cost: roundTo(cost, 2),
       actual: actual === null ? null : roundTo(actual, 2),
       category: form.category,
@@ -796,7 +871,7 @@ export default function Expenses() {
               decimals={2}
             />
           </div>
-          <div className="exp-budget-idr">{formatIDR(totals.budget, rate)}</div>
+          <div className="exp-budget-idr">{formatRupiah(totals.budget)}</div>
           <div className="exp-rate-row">
             <span className="exp-rate-label">
               <Coins size={15} aria-hidden="true" />
@@ -834,8 +909,10 @@ export default function Expenses() {
               {overBudget ? t.statusOver : t.statusOk}
             </span>
           </div>
-          <div className="exp-projected-value">{formatMYR(totals.projectedBalance)}</div>
-          <div className="exp-projected-idr">{formatIDR(totals.projectedBalance, rate)}</div>
+          <div className="exp-projected-value">{formatRupiah(totals.projectedBalance)}</div>
+          <div className="exp-projected-idr">
+            {myrEquivalent(totals.projectedBalance, rate)}
+          </div>
           <div
             className="exp-progress"
             role="progressbar"
@@ -862,7 +939,7 @@ export default function Expenses() {
           </p>
           <p className="exp-projected-note">
             {overBudget
-              ? t.overBy(formatMYR(Math.abs(totals.projectedBalance)))
+              ? t.overBy(formatRupiah(Math.abs(totals.projectedBalance)))
               : t.projectedNote}
           </p>
         </div>
@@ -873,40 +950,48 @@ export default function Expenses() {
         <StatCard
           icon={ListChecks}
           label={t.planned}
-          value={formatMYR(totals.planned)}
-          idr={formatIDR(totals.planned, rate)}
+          value={formatRupiah(totals.planned)}
+          idr={myrEquivalent(totals.planned, rate)}
           sub={t.plannedSub}
         />
         <StatCard
           icon={BadgeCheck}
           tone="green"
           label={t.spent}
-          value={formatMYR(totals.spent)}
-          idr={formatIDR(totals.spent, rate)}
+          value={formatRupiah(totals.spent)}
+          idr={myrEquivalent(totals.spent, rate)}
           sub={t.spentSub}
         />
         <StatCard
           icon={Clock}
           tone="amber"
           label={t.upcoming}
-          value={formatMYR(totals.upcoming)}
-          idr={formatIDR(totals.upcoming, rate)}
+          value={formatRupiah(totals.upcoming)}
+          idr={myrEquivalent(totals.upcoming, rate)}
           sub={t.upcomingSub}
         />
         <StatCard
           icon={TrendingUp}
           tone="brown"
           label={t.projected}
-          value={formatMYR(totals.projected)}
-          idr={formatIDR(totals.projected, rate)}
+          value={formatRupiah(totals.projected)}
+          idr={myrEquivalent(totals.projected, rate)}
           sub={t.projectedSub}
+        />
+        <StatCard
+          icon={PiggyBank}
+          tone="green"
+          label={t.withBuffer}
+          value={formatRupiah(totals.withBuffer)}
+          idr={myrEquivalent(totals.withBuffer, rate)}
+          sub={t.withBufferSub(reservePct)}
         />
         <StatCard
           icon={Wallet}
           tone="teal"
           label={t.remaining}
-          value={formatMYR(totals.remaining)}
-          idr={formatIDR(totals.remaining, rate)}
+          value={formatRupiah(totals.remaining)}
+          idr={myrEquivalent(totals.remaining, rate)}
           sub={t.remainingSub}
           negative={totals.remaining < 0}
         />
@@ -938,8 +1023,8 @@ export default function Expenses() {
                       <span className="exp-breakdown-meta">{t.items(day.count)}</span>
                     </div>
                     <div className="exp-breakdown-value">
-                      <strong>{formatMYR(day.projected)}</strong>
-                      <span>{formatIDR(day.projected, rate)}</span>
+                      <strong>{formatRupiah(day.projected)}</strong>
+                      <span>{myrEquivalent(day.projected, rate)}</span>
                     </div>
                   </div>
                   <div className="exp-bar" aria-hidden="true">
@@ -951,10 +1036,10 @@ export default function Expenses() {
                   </div>
                   <div className="exp-breakdown-sub">
                     <span>
-                      {t.plannedShort}: <b>{formatMYR(day.planned)}</b>
+                      {t.plannedShort}: <b>{formatRupiah(day.planned)}</b>
                     </span>
                     <span>
-                      {t.spentShort}: <b>{formatMYR(day.spent)}</b>
+                      {t.spentShort}: <b>{formatRupiah(day.spent)}</b>
                     </span>
                   </div>
                 </div>
@@ -974,7 +1059,7 @@ export default function Expenses() {
           </div>
         </div>
 
-        <div className="exp-card exp-breakdown-card">
+        <div className="exp-card exp-breakdown-card exp-category-card">
           <SectionHeader
             icon={Tag}
             title={t.byCategory}
@@ -1018,8 +1103,8 @@ export default function Expenses() {
                           </span>
                         </div>
                         <div className="exp-breakdown-value">
-                          <strong>{formatMYR(category.projected)}</strong>
-                          <span>{formatIDR(category.projected, rate)}</span>
+                          <strong>{formatRupiah(category.projected)}</strong>
+                          <span>{myrEquivalent(category.projected, rate)}</span>
                         </div>
                       </div>
                       <div className="exp-bar" aria-hidden="true">
@@ -1034,10 +1119,10 @@ export default function Expenses() {
                       </div>
                       <div className="exp-breakdown-sub">
                         <span>
-                          {t.plannedShort}: <b>{formatMYR(category.planned)}</b>
+                          {t.plannedShort}: <b>{formatRupiah(category.planned)}</b>
                         </span>
                         <span>
-                          {t.spentShort}: <b>{formatMYR(category.spent)}</b>
+                          {t.spentShort}: <b>{formatRupiah(category.spent)}</b>
                         </span>
                         <span>{t.items(category.count)}</span>
                       </div>
@@ -1193,7 +1278,7 @@ export default function Expenses() {
                     value={form.day}
                     onChange={(event) => updateForm({ day: Number(event.target.value) })}
                   >
-                    {Array.from({ length: TRIP_DAY_COUNT }, (_, day) => (
+                    {days.map((day) => (
                       <option key={day} value={day}>
                         {t.dayLabel(day)}
                       </option>
@@ -1204,9 +1289,26 @@ export default function Expenses() {
               </label>
 
               <label className="exp-form-field">
-                <span>{t.formPlanned}</span>
+                <span>{t.formCurrency}</span>
+                <span className="exp-select-wrap">
+                  <select
+                    className="exp-select"
+                    value={form.currency}
+                    onChange={(event) =>
+                      updateForm({ currency: event.target.value as Currency })
+                    }
+                  >
+                    <option value="MYR">MYR</option>
+                    <option value="IDR">IDR</option>
+                  </select>
+                  <ChevronDown size={16} aria-hidden="true" />
+                </span>
+              </label>
+
+              <label className="exp-form-field">
+                <span>{t.formPlanned(form.currency)}</span>
                 <span className="exp-form-money">
-                  <span aria-hidden="true">RM</span>
+                  <span aria-hidden="true">{currencyPrefix(form.currency)}</span>
                   <input
                     type="text"
                     inputMode="decimal"
@@ -1219,9 +1321,9 @@ export default function Expenses() {
               </label>
 
               <label className="exp-form-field">
-                <span>{t.formActual}</span>
+                <span>{t.formActual(form.currency)}</span>
                 <span className="exp-form-money">
-                  <span aria-hidden="true">RM</span>
+                  <span aria-hidden="true">{currencyPrefix(form.currency)}</span>
                   <input
                     type="text"
                     inputMode="decimal"
@@ -1300,6 +1402,8 @@ export default function Expenses() {
                     const meta = getCategoryMeta(item.category);
                     const CatIcon = meta.icon;
                     const paid = item.actual !== null;
+                    const currency = item.currency;
+                    const symbol = currencyPrefix(currency);
                     return (
                       <article className="exp-item" key={item.key}>
                         <div className="exp-item-main">
@@ -1324,6 +1428,7 @@ export default function Expenses() {
                                 aria-hidden="true"
                               />
                               <span>{getCategoryLabel(item.category, lang)}</span>
+                              <span className="exp-item-currency">{currency}</span>
                             </div>
                           </div>
                         </div>
@@ -1331,13 +1436,13 @@ export default function Expenses() {
                         <div className="exp-item-fields">
                           <label className="exp-field">
                             <span className="exp-field-label">
-                              {t.plannedLabel} <em>MYR</em>
+                              {t.plannedLabel} <em>{currency}</em>
                             </span>
                             <span className="exp-money-input">
-                              <span aria-hidden="true">RM</span>
+                              <span aria-hidden="true">{symbol}</span>
                               <AmountField
                                 value={item.planned}
-                                ariaLabel={t.plannedAria(item.name)}
+                                ariaLabel={t.plannedAria(item.name, currency)}
                                 onChange={(next) =>
                                   handleAmountChange(item, 'planned', next)
                                 }
@@ -1345,21 +1450,21 @@ export default function Expenses() {
                               />
                             </span>
                             <span className="exp-field-conv">
-                              {formatIDR(item.planned, rate)}
+                              {convertedAmountText(item.planned, currency, rate)}
                             </span>
                           </label>
 
                           <label className="exp-field">
                             <span className="exp-field-label">
-                              {t.actualLabel} <em>MYR</em>
+                              {t.actualLabel} <em>{currency}</em>
                             </span>
                             <span
                               className={`exp-money-input${paid ? '' : ' is-unpaid'}`}
                             >
-                              <span aria-hidden="true">RM</span>
+                              <span aria-hidden="true">{symbol}</span>
                               <AmountField
                                 value={item.actual}
-                                ariaLabel={t.actualAria(item.name)}
+                                ariaLabel={t.actualAria(item.name, currency)}
                                 onChange={(next) =>
                                   handleAmountChange(item, 'actual', next)
                                 }
@@ -1369,7 +1474,7 @@ export default function Expenses() {
                             </span>
                             <span className="exp-field-conv">
                               {item.actual !== null
-                                ? formatIDR(item.actual, rate)
+                                ? convertedAmountText(item.actual, currency, rate)
                                 : t.unpaid}
                             </span>
                           </label>

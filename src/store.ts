@@ -6,11 +6,19 @@ export const places = data;
 export const newId = () => crypto.getRandomValues(new Uint32Array(4)).join("-");
 export type Place = (typeof places)[number];
 export function matchesPlace(p: Place, query: string) {
-  const normalize = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const normalize = (s: string) =>
+    s
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, " ")
+      .trim();
   const index = normalize([p.name, p.address, p.keywords].join(" "));
-  return normalize(query).split(" ").every(word => index.includes(word));
+  return normalize(query)
+    .split(" ")
+    .every((word) => index.includes(word));
 }
 export type Activity = {
+  notes?: string;
+  zone?: string;
   id: string;
   name: string;
   day: number;
@@ -22,6 +30,7 @@ export type Activity = {
   actual: number | null;
 };
 export type Expense = {
+  currency?: "MYR" | "IDR";
   id: string;
   name: string;
   day: number;
@@ -30,6 +39,12 @@ export type Expense = {
   category: string;
 };
 export type Trip = {
+  zone?: string;
+  id: string;
+  name: string;
+  end: string;
+  days: number[];
+  reserve: number;
   lang: "en" | "id";
   budget: number;
   rate: number;
@@ -38,97 +53,93 @@ export type Trip = {
   saved: string[];
   start: string;
 };
-const db = new Dexie("trippie");
+const db = new Dexie("trippie-v11");
 db.version(1).stores({ trips: "id" });
 export const local = (date = new Date()) =>
   new Date(date.getTime() + 8 * 3600000).toISOString();
 export function dateAt(start: string, day: number) {
   return new Date(Date.parse(start) + day * 86400000);
 }
-export const days = [0, 1, 2, 3, 4];
-function initial(): Trip {
-  const activities = [
-    [
-      "armenian-street",
-      "khoo-kongsi",
-      "penang-road-famous-teochew-chendul",
-      "chew-jetty",
-    ],
-    [
-      "penang-hill",
-      "the-habitat-penang-hill",
-      "air-itam-market-assam-laksa",
-      "kek-lok-si-temple",
-    ],
-    [
-      "pinang-peranakan-mansion",
-      "little-india-penang",
-      "fort-cornwallis",
-      "gurney-drive-hawker-centre",
-    ],
-    [
-      "penang-botanic-gardens",
-      "dhammikarama-burmese-temple",
-      "wat-chayamangkalaram",
-      "gurney-plaza",
-    ],
-    [
-      "penang-national-park",
-      "tropical-spice-garden",
-      "batu-ferringhi-beach",
-      "batu-ferringhi-night-market",
-    ],
-  ].flatMap((ids, day) =>
-    ids.map((id, i) => {
-      const p = places.find((place) => place.id === id)!;
-      return {
-        id: newId(),
-        placeId: p.id,
-        name: p.name,
-        cost: p.cost,
-        actual: null,
-        day,
-        done: false,
-        time: ["09:00", "12:00", "14:30", "17:00"][i],
-        duration: [135, 90, 90, 100][i],
-      };
-    }),
-  );
+import stops from "./budget.json";
+export function initial(name = "Penang", seed = true): Trip {
   return {
+    id: Array.from(
+      crypto.getRandomValues(new Uint8Array(16)),
+      (b, i) =>
+        ([4, 6, 8, 10].includes(i) ? "-" : "") +
+        (i === 6 ? (b & 15) | 64 : i === 8 ? (b & 63) | 128 : b)
+          .toString(16)
+          .padStart(2, "0"),
+    ).join(""),
+    name,
     lang: "en",
-    activities,
-    start: local().slice(0, 10),
+    start: "2026-12-24",
+    end: "2026-12-26",
+    days: [0, 1, 2],
+    budget: 4863130 / 4450,
+    rate: 4450,
+    reserve: seed ? 0.1 : 0,
     saved: [],
-    budget: 2000,
-    rate: 3800,
-    expenses: [
-      {
-        id: "hotel",
-        day: 0,
-        name: "Hotel · George Town",
-        category: "hotel",
-        cost: 640,
-        actual: 620,
-      },
-    ],
+    activities: seed ? stops : [],
+    expenses: seed
+      ? [
+          {
+            id: "flight",
+            name: "AirAsia",
+            currency: "IDR",
+            category: "transport",
+            day: 0,
+            cost: 3374000,
+            actual: 3374000,
+          },
+          {
+            id: "stay",
+            name: "House of Journey · 2 nights",
+            category: "hotel",
+            day: 0,
+            cost: 110,
+            actual: null,
+          },
+          {
+            id: "tax",
+            name: "Lodging tax allowance",
+            category: "hotel",
+            day: 0,
+            cost: 24,
+            actual: null,
+          },
+          {
+            id: "water",
+            name: "Water / incidentals",
+            category: "other",
+            day: 0,
+            cost: 15,
+            actual: null,
+          },
+          {
+            id: "dinner",
+            name: "Jakarta dinner",
+            category: "food",
+            day: 2,
+            cost: 50000,
+            currency: "IDR",
+            actual: null,
+          },
+        ]
+      : [],
   };
 }
 export const useTrip = create<
   Trip & { patch: (changes: Partial<Trip>) => void }
 >((set) => ({ ...initial(), patch: (changes) => set(changes) }));
+export const useText = () => {
+  const lang = useTrip((s) => s.lang);
+  return (en: string, id: string) => (lang === "en" ? en : id);
+};
 export async function init() {
   const table = db.table("trips");
   const saved = await table.get(1);
   if (saved) useTrip.setState(saved.value);
-  const save = ({ patch, ...value }: ReturnType<typeof useTrip.getState>) =>
-    table.put({ id: 1, value });
-  if (!saved) await save(useTrip.getState());
-  useTrip.subscribe((state) => {
-    void save(state);
-    document.documentElement.lang = state.lang;
-    void i18next.changeLanguage(state.lang);
-  });
-  document.documentElement.lang = useTrip.getState().lang;
   await i18next.init({
     lng: useTrip.getState().lang,
     resources: {
@@ -136,8 +147,11 @@ export async function init() {
       id: { translation: { nav: ["Jelajahi", "Jadwal", "Biaya"] } },
     },
   });
-}
-export function useText() {
-  const lang = useTrip((s) => s.lang);
-  return (en: string, id: string) => (lang === "en" ? en : id);
+  document.documentElement.lang = useTrip.getState().lang;
+  useTrip.subscribe(({ patch, ...value }) => {
+    document.documentElement.lang = value.lang;
+    void i18next.changeLanguage(value.lang);
+    void table.put({ id: 1, value });
+  });
+  if (!saved) useTrip.setState({});
 }

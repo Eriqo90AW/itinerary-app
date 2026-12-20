@@ -1,0 +1,297 @@
+{
+  "kek-lok-si-temple": {
+    "hours": "Mo-Su 08:30-18:30",
+    "osm": "node/7175322691",
+    "osmName": "Kek Lok Si Temple"
+  },
+  "penang-hill": {
+    "website": "https://www.penanghill.gov.my/",
+    "osm": "way/1083810924",
+    "osmName": "Penang Hill Railway"
+  },
+  "chew-jetty": {
+    "website": "http://www.visitpenang.gov.my/portal3/what-to-see/attractions/chew-jetty.html",
+    "osm": "relation/13314976",
+    "osmName": "Chew Jetty"
+  },
+  "pinang-peranakan-mansion": {
+    "hours": "Mo-Su 09:30-17:00",
+    "website": "http://www.pinangperanakanmansion.com.my",
+    "phone": "+60-42642929",
+    "osm": "relation/12433499",
+    "osmName": "Pinang Peranakan Mansion"
+  },
+  "tropical-spice-garden": {
+    "website": "https://tropicalspicegarden.com/",
+    "osm": "way/1018568502",
+    "osmName": "Tropical Spice Garden"
+  },
+  "fort-cornwallis": {
+    "hours": "We-Mo 08:00-22:00; Tu 08:00-19:00",
+    "website": "https://mypenang.gov.my/culture-heritage/directory/399/?lg=en",
+    "phone": "016-411 0000",
+    "osm": "relation/5827552",
+    "osmName": "Kota Cornwallis"
+  },
+  "khoo-kongsi": {
+    "website": "https://www.khookongsi.com.my/",
+    "osm": "node/6832811985",
+    "osmName": "Leong San Tong Khoo Kongsi"
+  },
+  "wat-chayamangkalaram": {
+    "hours": "Daily 08:00-17:00",
+    "osm": "way/384532302",
+    "osmName": "Wat Chaiyamangkalaram"
+  },
+  "dhammikarama-burmese-temple": {
+    "hours": "Daily 08:00-17:00",
+    "osm": "way/384532303",
+    "osmName": "Dhammikarama Burmese Temple"
+  },
+  "suffolk-house": {
+    "website": "https://suffolkhouse.com.my/",
+    "osm": "node/4206674589",
+    "osmName": "Suffolk House Restaurant"
+  },
+  "new-lane-hawker-centre": {
+    "hours": "Th-Tu 16:00-23:00",
+    "osm": "node/4306153294",
+    "osmName": "Tapak Penjaja Sementara Lorong Baru"
+  },
+  "chulia-street-night-hawker-stalls": {
+    "hours": "Tu-Su 18:00-00:00",
+    "osm": "node/10220702817",
+    "osmName": "Chulia Street Night Hawker Stalls"
+  },
+  "line-clear-nasi-kandar": {
+    "hours": "24/7",
+    "osm": "way/976552716",
+    "osmName": "Nasi Kandar Line Clear"
+  },
+  "hameediyah-restaurant": {
+    "hours": "Mo-Su 10:00-22:00",
+    "osm": "node/7236276987",
+    "osmName": "Hameediyah Restaurant"
+  },
+  "restoran-kapitan": {
+    "hours": "24/7",
+    "osm": "node/1283633820",
+    "osmName": "Kapitan"
+  },
+  "penang-road-famous-teochew-chendul": {
+    "website": "https://www.chendul.my/",
+    "osm": "node/7246501885",
+    "osmName": "Penang Road Famous Teochew Chendul - Ais Kacang"
+  },
+  "siam-road-char-koay-teow": {
+    "hours": "Tu-Sa 12:00-18:00",
+    "osm": "node/5858349585",
+    "osmName": "Charcoal Char Koay Teow"
+  },
+  "new-world-park-food-court": {
+    "hours": "Mo-Su 09:00-23:00",
+    "phone": "+604-226 1199",
+    "osm": "node/7612943008",
+    "osmName": "New World Park"
+  },
+  "sup-hameed": {
+    "hours": "24/7",
+    "osm": "node/4207514690",
+    "osmName": "Sup Hameed"
+  },
+  "transfer-road-roti-canai": {
+    "hours": "Mo-Su 08:00-11:00",
+    "osm": "node/4800760733",
+    "osmName": "Roti Canai Transfer Road"
+  },
+  "moh-teng-pheow-nyonya-koay": {
+    "hours": "Tu-Su 10:30-17:00",
+    "phone": "+60 42615832",
+    "osm": "node/6134979995",
+    "osmName": "Moh Teng Pheow"
+  },
+  "chinahouse": {
+    "hours": "Mo-Su 09:00-01:00",
+    "website": "https://www.chinahouse.com.my/",
+    "osm": "way/1078569926",
+    "osmName": "China House"
+  },
+  "wheelers-coffee": {
+    "hours": "Mo-Su 09:00-00:00",
+    "phone": "+60 426 13570",
+    "osm": "node/3876050965",
+    "osmName": "Wheeler's"
+  },
+  "the-mugshot-cafe": {
+    "hours": "Mo-Su 08:00-18:00",
+    "osm": "node/3876050962",
+    "osmName": "The Mugshot Cafe"
+  },
+  "macallum-connoisseurs": {
+    "hours": "Mo-Su 09:00-21:00",
+    "phone": "+604-261 3597",
+    "osm": "node/12979137801",
+    "osmName": "Macallum Connoisseurs Coffee"
+  },
+  "norm-micro-roastery": {
+    "hours": "Mo-Su 08:00-18:00",
+    "website": "https://www.facebook.com/normmicroroastery/",
+    "phone": "+60 16-527 6273",
+    "osm": "way/585136335",
+    "osmName": "Norm Micro Roastery"
+  },
+  "constant-gardener-coffee": {
+    "hours": "Mo-Su 09:00-20:00",
+    "website": "https://constantgardener.coffee",
+    "phone": "+6011-60787883",
+    "osm": "node/4677830496",
+    "osmName": "Constant Gardener Coffee"
+  },
+  "penang-botanic-gardens": {
+    "hours": "Mo-Su 05:00-20:00",
+    "website": "https://botanicalgardens.penang.gov.my/",
+    "phone": "042264401",
+    "osm": "way/325187723",
+    "osmName": "Penang Botanic Gardens"
+  },
+  "the-habitat-penang-hill": {
+    "hours": "Mo-Su 09:00-21:00",
+    "website": "https://www.thehabitat.my/the-park/",
+    "osm": "way/1424800451",
+    "osmName": "The Habitat Penang Hill"
+  },
+  "escape-penang": {
+    "hours": "Tu-Su 10:00-18:00",
+    "website": "https://www.escape.my/",
+    "phone": "+604-881 1106",
+    "osm": "relation/13885747",
+    "osmName": "ESCAPE"
+  },
+  "penang-bird-park": {
+    "hours": "09:00-18:00",
+    "website": "https://penangbirdpark.com.my/",
+    "phone": "043991899",
+    "osm": "way/264867106",
+    "osmName": "Penang Bird Park"
+  },
+  "hin-bus-depot": {
+    "hours": "Mo-Su 10:00-22:00",
+    "website": "https://hinbusdepot.com/index.html",
+    "osm": "way/1073004859",
+    "osmName": "Hin Bus Depot Art Center"
+  },
+  "penang-3d-trick-art-museum": {
+    "website": "https://3d.penangtrickart.com/",
+    "osm": "node/4242270489",
+    "osmName": "Penang 3D Trick Art Museum"
+  },
+  "asia-camera-museum": {
+    "hours": "Mo-Su 10:00-18:00",
+    "website": "https://asiacameramuseum.com/",
+    "osm": "node/6410495185",
+    "osmName": "Muzium Kamera Asia"
+  },
+  "the-top-penang": {
+    "website": "https://thetop.com.my/",
+    "osm": "node/10796205406",
+    "osmName": "Top View Restaurant"
+  },
+  "gurney-plaza": {
+    "hours": "Mo-Su 10:00-22:00",
+    "website": "https://www.gurneyplaza.com.my/",
+    "phone": "042228222",
+    "osm": "way/261334959",
+    "osmName": "Plaza Gurney"
+  },
+  "gurney-paragon-mall": {
+    "hours": "Mo-Su 10:00-22:00",
+    "website": "https://www.gurneyparagon.com/",
+    "phone": "+604-2288266",
+    "osm": "way/195855333",
+    "osmName": "Gurney Paragon Mall"
+  },
+  "queensbay-mall": {
+    "hours": "Mo-Su 10:30-22:30",
+    "website": "https://queensbaymallmalaysia.com/",
+    "phone": "+604-6198989",
+    "osm": "way/205876332",
+    "osmName": "Queensbay Mall"
+  },
+  "design-village-outlet-mall": {
+    "website": "http://designvillage.today/",
+    "osm": "way/449626655",
+    "osmName": "Design Village"
+  },
+  "sunway-carnival-mall": {
+    "hours": "10:00-23:00",
+    "website": "https://www.sunwaycarnival.com/",
+    "phone": "042020128",
+    "osm": "way/1126002114",
+    "osmName": "Sunway Carnival Mall"
+  },
+  "eastern-and-oriental-hotel": {
+    "website": "https://www.eohotels.com/",
+    "phone": "+604-2222000",
+    "osm": "way/816099544",
+    "osmName": "Eastern & Oriental Hotel"
+  },
+  "cheong-fatt-tze-the-blue-mansion": {
+    "hours": "\"Daily tours 11:00, 14:00, 15:30\"",
+    "website": "https://www.cheongfatttzemansion.com/",
+    "osm": "way/247175848",
+    "osmName": "Cheong Fatt Tze Mansion"
+  },
+  "hotel-penaga": {
+    "website": "https://hotelpenaga.com/",
+    "phone": "+604-2611891",
+    "osm": "relation/13156773",
+    "osmName": "Penaga Hotel"
+  },
+  "23-love-lane": {
+    "website": "http://www.23lovelane.com",
+    "phone": "+604-2621323",
+    "osm": "way/1073940156",
+    "osmName": "23 Love Lane"
+  },
+  "the-edison-george-town": {
+    "website": "https://www.theedisonhotels.com/",
+    "phone": "+6042622990",
+    "osm": "way/268532000",
+    "osmName": "The Edison"
+  },
+  "lone-pine-hotel": {
+    "website": "https://www.lonepinehotel.com/",
+    "phone": "+604-8868686",
+    "osm": "way/271062001",
+    "osmName": "Lone Pine Hotel"
+  },
+  "shangri-la-rasa-sayang-resort-and-spa": {
+    "website": "https://www.shangri-la.com/penang/rasasayangresort/",
+    "phone": "+604-8888888",
+    "osm": "way/261193792",
+    "osmName": "Shangri-La Rasa Sayang Resort & Spa"
+  },
+  "hard-rock-hotel-penang": {
+    "website": "https://penang.hardrockhotels.net/",
+    "phone": "+604-8811711",
+    "osm": "node/2125621281",
+    "osmName": "Hard Rock Hotel Penang"
+  },
+  "golden-sands-resort-penang": {
+    "website": "https://www.shangri-la.com/penang/goldensandsresort/",
+    "phone": "+604-8861911",
+    "osm": "way/247177983",
+    "osmName": "Shangri-La Golden Sands Resort"
+  },
+  "doubletree-resort-by-hilton-penang": {
+    "website": "https://www.hilton.com/en/hotels/penmbdi-doubletree-resort-penang/",
+    "phone": "+60 4 8928000",
+    "osm": "way/261052872",
+    "osmName": "DoubleTree Resort by Hilton Penang"
+  },
+  "ali-nasi-lemak": {
+    "hours": "Mo-Sa 07:00-14:00; Su off",
+    "osm": "node/9985396776",
+    "osmName": "Ali Nasi Lemak Daun Pisang"
+  }
+}

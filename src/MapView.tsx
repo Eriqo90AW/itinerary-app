@@ -1,11 +1,25 @@
 import { useEffect, useRef, useState } from "react";
-import { Map, Marker, LngLatBounds, type GeoJSONSource } from "maplibre-gl";
+import {
+  Map,
+  Marker,
+  LngLatBounds,
+  Popup,
+  type GeoJSONSource,
+} from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
 import { LocateFixed, Plus, Minus, Layers, Route, Expand } from "lucide-react";
-import { type Place, places, useTrip, useText, days } from "./store";
+import { type Place, places, useTrip, useText } from "./store";
 import { categories } from "./categories";
+import stopData from "./bus-stops.json";
 const home: [number, number] = [100.278, 5.403];
 const coords = (p: Place): [number, number] => [p.lng, p.lat];
+const stops = (
+  stopData as { lat: number; lng: number; name?: string; ref?: string }[]
+).map((s) => ({
+  type: "Feature" as const,
+  properties: { label: s.name || s.ref || "Bus stop" },
+  geometry: { type: "Point" as const, coordinates: [s.lng, s.lat] },
+}));
 export default function MapView({
   items,
   active,
@@ -21,9 +35,13 @@ export default function MapView({
   const [revision, refresh] = useState(0),
     [panel, setPanel] = useState(""),
     [error, warn] = useState(""),
-    [day, setDay] = useState(-1);
+    [day, setDay] = useState(-1),
+    [hidden, hide] = useState<string[]>([]);
   const t = useText(),
-    { activities } = useTrip();
+    { activities, days } = useTrip();
+  useEffect(() => {
+    if (day >= days.length) setDay(-1);
+  }, [day, days.length]);
   const zoom = () =>
     Math.max(
       10,
@@ -49,6 +67,7 @@ export default function MapView({
       return;
     }
     ref.current = map;
+    let popup: Popup | null = null;
     const offline = () =>
       warn(
         t(
@@ -81,6 +100,41 @@ export default function MapView({
           "line-dasharray": [2, 1],
         },
       });
+      map.addSource("bus-stops", {
+        type: "geojson",
+        data: { type: "FeatureCollection", features: stops },
+      });
+      map.addLayer({
+        id: "bus-stops",
+        type: "circle",
+        source: "bus-stops",
+        minzoom: 14,
+        paint: {
+          "circle-radius": 3.5,
+          "circle-color": "#64748b",
+          "circle-stroke-color": "#ffffff",
+          "circle-stroke-width": 1.5,
+        },
+      });
+      map.on("click", "bus-stops", (e) => {
+        const label = e.features?.[0]?.properties?.label;
+        popup?.remove();
+        popup = new Popup({ offset: 6 })
+          .setLngLat(e.lngLat)
+          .setText(
+            String(
+              label ||
+                (useTrip.getState().lang === "id" ? "Halte bus" : "Bus stop"),
+            ),
+          )
+          .addTo(map);
+      });
+      map.on("mouseenter", "bus-stops", () => {
+        map.getCanvas().style.cursor = "pointer";
+      });
+      map.on("mouseleave", "bus-stops", () => {
+        map.getCanvas().style.cursor = "";
+      });
       draw();
     });
     map.on("error", () => {
@@ -99,6 +153,7 @@ export default function MapView({
       window.removeEventListener("offline", offline);
       window.removeEventListener("online", online);
       resize.disconnect();
+      popup?.remove();
       map.remove();
       ref.current = null;
     };
@@ -191,6 +246,7 @@ export default function MapView({
   // Interleave categories so dense areas do not always inherit the first catalog category.
   const ranks = new globalThis.Map<string, number>();
   const pins = items
+    .filter((p) => !hidden.includes(p.category))
     .map((p) => {
       const index = ranks.get(p.category) ?? 0;
       ranks.set(p.category, index + 1);
@@ -227,6 +283,7 @@ export default function MapView({
             key={p.id}
             title={p.name}
             aria-label={p.name}
+            data-category={p.category}
             className={"pin " + (active === p ? "chosen" : "")}
             style={{ left: x, top: y, background: color }}
             onClick={() =>
@@ -272,12 +329,38 @@ export default function MapView({
       {panel && (
         <div className="key">
           {panel === "key"
-            ? Object.values(categories).map(([Icon, en, id, color]) => (
-                <span key={en}>
-                  <Icon color={color} size={18} />
-                  {t(en, id)}
-                </span>
-              ))
+            ? [
+                ...Object.entries(categories).map(
+                  ([key, [Icon, en, id, color]]) => (
+                    <button
+                      key={key}
+                      className={"row" + (hidden.includes(key) ? " off" : "")}
+                      aria-pressed={!hidden.includes(key)}
+                      onClick={() =>
+                        hide((h) =>
+                          h.includes(key)
+                            ? h.filter((k) => k !== key)
+                            : [...h, key],
+                        )
+                      }
+                    >
+                      <Icon color={color} size={18} />
+                      {t(en, id)}
+                    </button>
+                  ),
+                ),
+                ...(hidden.length
+                  ? [
+                      <button
+                        key="all"
+                        className="row all"
+                        onClick={() => hide([])}
+                      >
+                        {t("Show all", "Tampilkan semua")}
+                      </button>,
+                    ]
+                  : []),
+              ]
             : [-1, ...days].map((d) => (
                 <button
                   className={day === d ? "on" : ""}

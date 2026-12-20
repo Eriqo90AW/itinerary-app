@@ -1,0 +1,11 @@
+begin;
+alter table public.records enable row level security;
+revoke truncate, references, trigger on public.records from anon, authenticated;
+set local role anon;
+select count(*) as anon_visible from public.records;
+reset role;
+set local role authenticated;
+select count(*) as authenticated_visible from public.records;
+reset role;
+select relrowsecurity,(select count(*) from public.records) as preserved from pg_class where oid='public.records'::regclass;
+commit;

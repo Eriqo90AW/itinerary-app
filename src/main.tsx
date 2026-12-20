@@ -3,28 +3,34 @@ import { createRoot } from "react-dom/client";
 import { Map, CalendarRange, Wallet, Languages, X, Trash2 } from "lucide-react";
 import { MotionConfig, motion } from "motion/react";
 import i18next from "i18next";
-import {
-  init,
-  newId,
-  type Activity,
-  days,
-  useTrip,
-  useText,
-  places,
-} from "./store";
+import { init, newId, type Activity, useTrip, useText, places } from "./store";
 import Explore from "./Explore";
 import Timeline from "./Timeline";
+import { cloud } from "./cloud";
+import Trips from "./Trips";
 import "@fontsource-variable/nunito";
 import "@fontsource-variable/fredoka";
 import "./style.css";
+import "./dates.css";
 const Expenses = lazy(() => import("./Expenses"));
+const DAY_MS = 86400000;
+function dayCount(start: string, end: string) {
+  const from = Date.parse(start + "T00:00:00Z"),
+    to = Date.parse(end + "T00:00:00Z");
+  if (!Number.isFinite(from) || !Number.isFinite(to)) return 0;
+  return Math.round((to - from) / DAY_MS) + 1;
+}
 function App() {
-  const { lang, patch, start, activities } = useTrip(),
+  const connection = cloud((s) => s.status);
+  const { id, lang, patch, start, end, name, days, activities, expenses } =
+      useTrip(),
     t = useText();
   const [focusDay, focus] = useState<number>(),
     [tab, go] = useState(0),
     [draft, change] = useState<Activity>(),
     [dateMode, dates] = useState(false),
+    [dateDraft, setDateDraft] = useState({ name: "", start: "", end: "" }),
+    [dateError, setDateError] = useState(""),
     [confirm, ask] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -34,6 +40,7 @@ function App() {
   const close = () => {
     change(undefined);
     dates(false);
+    setDateError("");
     ask(false);
   };
   const edit = (day: number, a?: Activity) =>
@@ -48,9 +55,55 @@ function App() {
         done: false,
         cost: 0,
         actual: null,
+        notes: "",
       },
     );
-  const open = () => dates(true);
+  const open = () => {
+    setDateDraft({ name: name || "", start, end: end || start });
+    setDateError("");
+    dates(true);
+  };
+  const span = dayCount(dateDraft.start, dateDraft.end);
+  const saveDates = () => {
+    const tripName = dateDraft.name.trim(),
+      total = dayCount(dateDraft.start, dateDraft.end);
+    if (!dateDraft.start || !dateDraft.end) {
+      setDateError(
+        t(
+          "Choose both a start and an end date.",
+          "Pilih tanggal mulai dan tanggal selesai.",
+        ),
+      );
+      return;
+    }
+    if (total < 1) {
+      setDateError(
+        t(
+          "End date must be on or after the start date.",
+          "Tanggal selesai harus sama dengan atau setelah tanggal mulai.",
+        ),
+      );
+      return;
+    }
+    const lostActivities = activities.filter((a) => a.day >= total).length,
+      lostExpenses = expenses.filter((e) => e.day >= total).length;
+    if (lostActivities || lostExpenses) {
+      setDateError(
+        t(
+          `Cannot shorten the trip: ${lostActivities} activities and ${lostExpenses} expenses fall on removed days. Move or delete them first.`,
+          `Tidak dapat mempersingkat perjalanan: ${lostActivities} kegiatan dan ${lostExpenses} biaya berada pada hari yang dihapus. Pindahkan atau hapus terlebih dahulu.`,
+        ),
+      );
+      return;
+    }
+    patch({
+      name: tripName || name || "Penang",
+      start: dateDraft.start,
+      end: dateDraft.end,
+      days: Array.from({ length: total }, (_, i) => i),
+    });
+    close();
+  };
   return (
     <MotionConfig reducedMotion="user">
       <nav>
@@ -71,6 +124,7 @@ function App() {
             {i18next.t("nav." + i, { lng: lang })}
           </button>
         ))}
+        <Trips />
         <button
           className="lang"
           aria-label="English / Bahasa Indonesia"
@@ -81,11 +135,26 @@ function App() {
         </button>
       </nav>
       <motion.main
-        key={tab}
+        key={id + tab}
         initial={{ opacity: 0.5 }}
         animate={{ opacity: 1 }}
       >
-        {tab === 0 ? (
+        {connection === "connecting" || connection === "error" || !id ? (
+          <div className="sync-message">
+            {connection === "connecting" ? (
+              t("Opening your trip…", "Membuka perjalanan…")
+            ) : connection === "error" ? (
+              <button onClick={() => location.reload()}>
+                {t("Retry connection", "Coba lagi")}
+              </button>
+            ) : (
+              t(
+                "Open Trips to create a trip or join with an invitation.",
+                "Buka Trip untuk membuat perjalanan atau gunakan tautan undangan.",
+              )
+            )}
+          </div>
+        ) : tab === 0 ? (
           <Explore
             dates={open}
             add={(p) =>
@@ -99,6 +168,7 @@ function App() {
                 cost: p.cost,
                 done: false,
                 actual: null,
+                notes: "",
               })
             }
           />
@@ -120,19 +190,60 @@ function App() {
         </button>
         {dateMode && (
           <form
+            className="dates-form"
+            noValidate
             onSubmit={(e) => {
               e.preventDefault();
-              patch({
-                start: new FormData(e.currentTarget).get("start") as string,
-              });
-              close();
+              saveDates();
             }}
           >
             <h2>{t("Trip dates", "Tanggal perjalanan")}</h2>
             <label>
-              {t("First day · 5 days", "Hari pertama · 5 hari")}
-              <input type="date" name="start" required defaultValue={start} />
+              {t("Trip name", "Nama perjalanan")}
+              <input
+                name="name"
+                value={dateDraft.name}
+                onChange={(e) =>
+                  setDateDraft({ ...dateDraft, name: e.target.value })
+                }
+              />
             </label>
+            <div className="dates-grid">
+              <label>
+                {t("Start date", "Tanggal mulai")}
+                <input
+                  type="date"
+                  name="start"
+                  value={dateDraft.start}
+                  onChange={(e) => {
+                    setDateDraft({ ...dateDraft, start: e.target.value });
+                    setDateError("");
+                  }}
+                />
+              </label>
+              <label>
+                {t("End date", "Tanggal selesai")}
+                <input
+                  type="date"
+                  name="end"
+                  value={dateDraft.end}
+                  onChange={(e) => {
+                    setDateDraft({ ...dateDraft, end: e.target.value });
+                    setDateError("");
+                  }}
+                />
+              </label>
+            </div>
+            {span > 0 && (
+              <p className="dates-summary">
+                {t(`${span} days`, `${span} hari`)}
+              </p>
+            )}
+            {dateError && (
+              <p className="dates-error" role="alert">
+                {dateError}
+              </p>
+            )}
             <button className="primary">{t("Save", "Simpan")}</button>
           </form>
         )}
@@ -226,6 +337,18 @@ function App() {
                 value={draft.cost || ""}
                 placeholder="0"
                 onChange={(e) => change({ ...draft, cost: +e.target.value })}
+              />
+            </label>
+            <label>
+              {t("Notes", "Catatan")}
+              <textarea
+                rows={3}
+                placeholder={t(
+                  "Optional travel notes",
+                  "Catatan perjalanan (opsional)",
+                )}
+                value={draft.notes || ""}
+                onChange={(e) => change({ ...draft, notes: e.target.value })}
               />
             </label>
             <button className="primary">{t("Save", "Simpan")}</button>

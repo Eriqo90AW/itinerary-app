@@ -1,0 +1,124 @@
+/* Trippie 1.1 — dynamic trip dates, trip details and travel notes */
+
+dialog {
+  max-height: min(90dvh, 760px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+dialog form textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border-radius: 10px;
+  border: 1px solid #ded4c8;
+  background: white;
+  color: inherit;
+  font: inherit;
+  font-weight: 650;
+  line-height: 1.4;
+  resize: vertical;
+  min-height: 74px;
+}
+
+dialog form input:focus,
+dialog form select:focus,
+dialog form textarea:focus {
+  outline: none;
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px #ff6c2920;
+}
+
+/* Dates form used by the trip details dialog */
+.dates-form {
+  display: grid;
+  gap: 12px;
+}
+
+.dates-form h2 {
+  margin: 0 28px 2px 0;
+}
+
+.dates-form .dates-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(128px, 1fr));
+  gap: 10px;
+}
+
+.dates-form .dates-summary {
+  margin: 0;
+  color: #826e60;
+  font-size: 14px;
+  font-weight: 800;
+}
+
+.dates-form .dates-error,
+dialog form [role="alert"] {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid #ffc8ae;
+  background: #fff0e6;
+  color: #a83a10;
+  font-size: 14px;
+  font-weight: 800;
+  line-height: 1.35;
+}
+
+.dates-form .dates-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.dates-form .dates-actions > * {
+  flex: 1;
+}
+
+.dates-form .primary {
+  justify-content: center;
+}
+
+/* Dynamic day strip: keeps all days reachable on narrow screens */
+.days {
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+
+.days button {
+  scroll-snap-align: start;
+  min-width: 62px;
+  flex: 1 0 62px;
+}
+
+/* Travel notes on timeline activity cards */
+.activity .activity-notes {
+  align-items: flex-start;
+  margin-top: 7px;
+  padding-top: 7px;
+  border-top: 1px dashed #f0e2d3;
+  color: #6c5a4b;
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.activity .activity-notes svg {
+  margin-top: 1px;
+  color: #b39b87;
+}
+
+/* Nav button supplied by Trips: stay compact on mobile */
+nav > button {
+  min-width: 0;
+}
+
+@media (max-width: 380px) {
+  .dates-form .dates-grid {
+    grid-template-columns: 1fr;
+  }
+}

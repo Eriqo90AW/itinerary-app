@@ -6,6 +6,7 @@ import {
   ShoppingBag,
   BedDouble,
   Palette,
+  Mosque,
 } from "lucide-react";
 export const categories: Record<
   string,
@@ -18,4 +19,5 @@ export const categories: Record<
   art: [Palette, "Art", "Seni", "#ef5892"],
   shopping: [ShoppingBag, "Shopping", "Belanja", "#3a91e7"],
   hotel: [BedDouble, "Hotels", "Hotel", "#178f99"],
+  mosque: [Mosque, "Mosques", "Masjid", "#c98a00"],
 };

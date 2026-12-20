@@ -558,7 +558,7 @@
 
 .expenses .exp-stats {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(6, minmax(0, 1fr));
   gap: 12px;
 }
 
@@ -639,6 +639,25 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px;
   align-items: start;
+}
+
+@media (width > 920px) {
+  /* Only the day card contributes to the shared row height. */
+  .expenses .exp-category-card {
+    align-self: stretch;
+    contain: size;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+
+  .expenses .exp-category-card .exp-breakdown-list {
+    overflow-y: auto;
+    padding-right: 6px;
+  }
+
+  .expenses .exp-category-card .exp-breakdown-row {
+    flex-shrink: 0;
+  }
 }
 
 .expenses .exp-breakdown-card .exp-section-head {
@@ -1287,9 +1306,21 @@
   border-radius: 50%;
 }
 
+.expenses .exp-item-currency {
+  padding: 1px 6px;
+  border: 1px solid var(--exp-line);
+  border-radius: 999px;
+  background: var(--exp-cream);
+  color: var(--exp-brown-muted);
+  font-size: 0.65rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  line-height: 1.35;
+}
+
 .expenses .exp-item-fields {
   display: grid;
-  grid-template-columns: repeat(2, 132px) auto;
+  grid-template-columns: repeat(2, 144px) auto;
   gap: 10px;
   align-items: end;
 }
@@ -1666,11 +1697,6 @@
   .expenses .exp-stat {
     grid-column: span 2;
   }
-
-  .expenses .exp-stat:nth-child(4),
-  .expenses .exp-stat:nth-child(5) {
-    grid-column: span 3;
-  }
 }
 
 @media (max-width: 920px) {
@@ -1731,12 +1757,9 @@
 
   .expenses .exp-stat,
   .expenses .exp-stat:nth-child(4),
-  .expenses .exp-stat:nth-child(5) {
+  .expenses .exp-stat:nth-child(5),
+  .expenses .exp-stat:nth-child(6) {
     grid-column: auto;
-  }
-
-  .expenses .exp-stat:last-child {
-    grid-column: 1 / -1;
   }
 
   .expenses .exp-costs-head {
