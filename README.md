@@ -4,7 +4,7 @@ A mobile-first, collaborative Penang companion in English and Bahasa Indonesia. 
 
 ## Local development
 
-Use Node 24 and enable pnpm with `corepack enable pnpm`. Run `pnpm install --frozen-lockfile` then `pnpm dev`. Vite listens on all interfaces. On a trusted network, open the Network URL printed by Vite from another device.
+Use Node 24 and enable pnpm with `corepack enable pnpm`. Run `pnpm install --frozen-lockfile` then `pnpm dev`. Vite listens on all interfaces at port 6505 (http://localhost:6505). On a trusted network, open the Network URL printed by Vite from another device.
 
 Serve the production output from `pnpm build` at the root of an HTTPS origin. Chrome's install action or Safari's Add to Home Screen opens the standalone app. Location needs a secure context and browser permission.
 
