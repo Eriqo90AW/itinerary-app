@@ -433,12 +433,22 @@
     text-decoration: none; padding: 8px 8px; font-size: 11.5px; box-sizing: border-box;
   }
 
+  .lg-mobile { display: none; }
+
   @media (max-width: 800px) {
     #app { flex-direction: column; }
-    #mapWrap { order: 1; flex: 0 0 48dvh; height: 48dvh; }
-    #panel { order: 2; width: 100%; flex: 1 1 auto; height: auto; border-right: 0; border-top: 1px solid var(--line); padding: 16px 14px 24px; }
-    .map-legend { top: 8px; right: 8px; left: auto; gap: 8px; padding: 6px 8px; }
-    .map-status { top: 74px; right: 8px; }
+    #mapWrap { order: 1; flex: 0 0 65dvh; height: 65dvh; }
+    #panel { order: 2; width: 100%; flex: 1 1 35dvh; min-height: 0; height: auto; overflow-y: auto; border-right: 0; border-top: 1px solid var(--line); padding: 16px 14px 24px; }
+    .map-legend {
+      top: 8px; left: 8px; right: 8px; max-width: none; padding: 4px 6px;
+      gap: 2px; flex-wrap: nowrap; justify-content: space-between;
+    }
+    .map-legend button { padding: 4px 3px; margin: 0; gap: 3px; font-size: 10px; min-width: 0; white-space: nowrap; }
+    .map-legend .cat-icon { width: 13px; height: 13px; }
+    .lg-desktop { display: none; }
+    .lg-mobile { display: inline; }
+    .map-status { top: 48px; right: 8px; }
+    .leaflet-top.leaflet-left { top: auto; bottom: 10px; left: auto; right: 8px; }
     h1 { font-size: 22px; }
   }
 </style>
@@ -509,12 +519,12 @@
   <main id="mapWrap">
     <div id="map" aria-label="Map of curated places in Penang"></div>
     <div class="map-legend" role="group" aria-label="Toggle map categories">
-      <button type="button" data-legend="nature" aria-pressed="true" title="Show or hide Nature"><svg class="cat-icon nature" aria-hidden="true"><use href="#ic-nature"></use></svg>Nature</button>
-      <button type="button" data-legend="walks" aria-pressed="true" title="Show or hide Walks"><svg class="cat-icon walks" aria-hidden="true"><use href="#ic-walks"></use></svg>Walks</button>
-      <button type="button" data-legend="food" aria-pressed="true" title="Show or hide Halal food"><svg class="cat-icon food" aria-hidden="true"><use href="#ic-food"></use></svg>Halal food</button>
-      <button type="button" data-legend="hotel" aria-pressed="true" title="Show or hide Hotels"><svg class="cat-icon hotel" aria-hidden="true"><use href="#ic-hotel"></use></svg>Hotels</button>
-      <button type="button" data-legend="cafes" aria-pressed="true" title="Show or hide Cafés"><svg class="cat-icon cafes" aria-hidden="true"><use href="#ic-cafes"></use></svg>Cafés</button>
-      <button type="button" data-legend="streetfood" aria-pressed="true" title="Show or hide Street food"><svg class="cat-icon streetfood" aria-hidden="true"><use href="#ic-streetfood"></use></svg>Street food</button>
+      <button type="button" data-legend="nature" aria-pressed="true" title="Show or hide Nature"><svg class="cat-icon nature" aria-hidden="true"><use href="#ic-nature"></use></svg><span class="lg-desktop">Nature</span><span class="lg-mobile">Nature</span></button>
+      <button type="button" data-legend="walks" aria-pressed="true" title="Show or hide Walks"><svg class="cat-icon walks" aria-hidden="true"><use href="#ic-walks"></use></svg><span class="lg-desktop">Walks</span><span class="lg-mobile">Walks</span></button>
+      <button type="button" data-legend="food" aria-pressed="true" title="Show or hide Halal food"><svg class="cat-icon food" aria-hidden="true"><use href="#ic-food"></use></svg><span class="lg-desktop">Halal food</span><span class="lg-mobile">Food</span></button>
+      <button type="button" data-legend="hotel" aria-pressed="true" title="Show or hide Hotels"><svg class="cat-icon hotel" aria-hidden="true"><use href="#ic-hotel"></use></svg><span class="lg-desktop">Hotels</span><span class="lg-mobile">Hotels</span></button>
+      <button type="button" data-legend="cafes" aria-pressed="true" title="Show or hide Cafés"><svg class="cat-icon cafes" aria-hidden="true"><use href="#ic-cafes"></use></svg><span class="lg-desktop">Cafés</span><span class="lg-mobile">Cafés</span></button>
+      <button type="button" data-legend="streetfood" aria-pressed="true" title="Show or hide Street food"><svg class="cat-icon streetfood" aria-hidden="true"><use href="#ic-streetfood"></use></svg><span class="lg-desktop">Street food</span><span class="lg-mobile">Street</span></button>
     </div>
     <div class="map-status" id="mapStatus" role="status" aria-live="polite"></div>
   </main>
