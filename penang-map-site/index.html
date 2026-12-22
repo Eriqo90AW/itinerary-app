@@ -181,9 +181,9 @@
   #viewer img { width:100%; max-height:75dvh; object-fit:contain; border-radius:9px; }
   #viewer footer { display:flex; align-items:center; justify-content:space-between; gap:10px; font-size:14px; padding:6px 3px 0; }
   #viewer a { color:var(--nature); font-size:12px; white-space:nowrap; }
-  #routeToggle { font:inherit; letter-spacing:inherit; text-transform:inherit; border:0; background:none; padding:5px 0; }
-  #routeToggle::after { content:" ▾"; }
-  #routeToggle[aria-expanded=false]::after { content:" ▸"; }
+  #routeToggle, #placesToggle { font:inherit; letter-spacing:inherit; text-transform:inherit; border:0; background:none; padding:5px 0; }
+  #routeToggle::after, #placesToggle::after { content:" ▾"; }
+  #routeToggle[aria-expanded=false]::after, #placesToggle[aria-expanded=false]::after { content:" ▸"; }
   .place-row:hover { background:#f8f4ec; }
   .place-btn { overflow-wrap:anywhere; }
   .place-name .score { display:block; margin-top:3px; }
@@ -424,9 +424,10 @@
 
     <section class="card places-card">
       <div class="section-head">
-        <h2>Places</h2>
+        <h2><button id="placesToggle" aria-controls="placesBody" aria-expanded="false">Places</button></h2>
         <span class="count" id="placeCount"></span>
       </div>
+      <div id="placesBody" hidden>
       <input id="placeSearch" type="search" placeholder="Search places, areas or cuisine" aria-label="Search places, areas or cuisine">
       <div class="chips" id="filters" role="group" aria-label="Filter by category">
         <button type="button" class="chip active" data-filter="all" aria-pressed="true">All <span class="muted">59</span></button>
@@ -447,6 +448,7 @@
       </div>
       <div class="place-sort" id="placeSortNote" hidden aria-live="polite"></div>
       <div id="placeList"></div>
+      </div>
     </section>
 
     <section class="card" id="routeCard">
@@ -626,6 +628,11 @@
     body.hidden = !body.hidden;
     this.setAttribute("aria-expanded", String(!body.hidden));
   };
+  document.getElementById("placesToggle").onclick = function () {
+    const body = document.getElementById("placesBody");
+    body.hidden = !body.hidden;
+    this.setAttribute("aria-expanded", String(!body.hidden));
+  };
   const normalize = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   function matches(p) {
     if (!enabledCats.has(p.cat)) return false;
@@ -776,6 +783,11 @@
   // ---------- Active place + distance table ----------
   function setActive(id) {
     activeId = id;
+    const placesBody = document.getElementById("placesBody");
+    if (placesBody.hidden) {
+      placesBody.hidden = false;
+      document.getElementById("placesToggle").setAttribute("aria-expanded", "true");
+    }
     // Return to nearby suggestions after choosing a search result.
     if (search.value) {
       search.value = "";
