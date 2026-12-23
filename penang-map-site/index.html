@@ -428,7 +428,17 @@
   .popup-actions { display: grid; gap: 6px; }
   .popup .btn { width: 100%; display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
   .origin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 2px; }
-  #originMapBtn { grid-column: 1 / -1; }
+  #favoritesOnly { margin-bottom: 8px; }
+  #favoritesOnly[aria-pressed="true"], #originFavoriteBtn[aria-pressed="true"] {
+    background: #fff0c2; color: #694700; border-color: #b68122;
+  }
+  .favorite-star { color: #835600; }
+  .pin .favorite-star {
+    position: absolute; top: -5px; right: -5px;
+    background: #fff0c2; border: 1px solid #b68122; border-radius: 50%;
+    width: 15px; height: 15px; display: grid; place-items: center; font-size: 10px;
+  }
+  .pin:has(.favorite-star) { position: relative; }
   .origin-actions .btn {
     display: flex; align-items: center; justify-content: center; text-align: center;
     text-decoration: none; padding: 8px 8px; font-size: 11.5px; box-sizing: border-box;
@@ -490,11 +500,14 @@
       </div>
       <div id="placesBody">
       <input id="placeSearch" type="search" placeholder="Search places, areas or cuisine" aria-label="Search places, areas or cuisine">
+      <button type="button" class="btn" id="favoritesOnly" aria-pressed="false">Favorites only</button>
+      <span id="favoriteStatus" role="status"></span>
       <div id="originCard" hidden>
         <button class="btn" id="closeOrigin" aria-label="Close place details">×</button>
         <div id="originDetails"></div>
         <div class="origin-actions">
           <button type="button" class="btn" id="originMapBtn">Show on map</button>
+          <button type="button" class="btn" id="originFavoriteBtn" aria-pressed="false"><span aria-hidden="true">☆</span> Favorite</button>
           <button class="btn primary" id="originRouteBtn"></button>
           <a class="btn" id="originGmaps" target="_blank" rel="noopener">Open in Google Maps</a>
         </div>
@@ -690,6 +703,21 @@
     photo.src = URL.createObjectURL(new Blob([bytes], {type:"image/webp"}));
   }
   const search = document.getElementById("placeSearch");
+  const favoritesKey = "penang-map:favorites";
+  const favorites = new Set();
+  let favoritesOnly = false;
+  try {
+    const ids = JSON.parse(localStorage.getItem(favoritesKey));
+    if (Array.isArray(ids)) {
+      PLACES.forEach(place => { if (ids.includes(place.id)) favorites.add(place.id); });
+    }
+  } catch {
+    // Keep the map usable when browser storage is unavailable.
+  }
+
+  function favoriteBadge(id) {
+    return favorites.has(id) ? '<span class="favorite-star" role="img" aria-label="Favorite">★</span> ' : "";
+  }
   const viewer = document.getElementById("viewer");
   function photo(p, size) {
     if (!photos[p.id]) return '<span class="photo ' + size + '">No photo</span>';
@@ -720,7 +748,7 @@
   };
   const normalize = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   function matches(p) {
-    if (!enabledCats.has(p.cat)) return false;
+    if (!enabledCats.has(p.cat) || (favoritesOnly && !favorites.has(p.id))) return false;
     const text = normalize([p.name, p.area, p.cuisine, p.subtype, p.note, CAT_LABELS[p.cat]].join(" "));
     return normalize(search.value.trim()).split(/\s+/).every(word => text.includes(word));
   }
@@ -778,7 +806,7 @@
     if (activeId === p.id) classes.push("active");
     return L.divIcon({
       className: "pin-container",
-      html: '<div class="' + classes.join(" ") + '">' + (idx >= 0 ? (idx + 1) : catIcon(p.cat)) + "</div>",
+      html: '<div class="' + classes.join(" ") + '">' + (idx >= 0 ? (idx + 1) : catIcon(p.cat)) + favoriteBadge(p.id) + "</div>",
       iconSize: [26, 26],
       iconAnchor: [13, 13],
       popupAnchor: [0, -16]
@@ -938,6 +966,10 @@
       '<h3 class="origin-title">' + escapeHtml(p.name) + "</h3>" +
       '<div class="origin-meta">' + escapeHtml(p.area) + " · " + formatRating(p) + "</div>" +
       '<p class="origin-note">' + escapeHtml(p.note) + "</p>";
+    const favoriteButton = document.getElementById("originFavoriteBtn");
+    const isFavorite = favorites.has(p.id);
+    favoriteButton.setAttribute("aria-pressed", String(isFavorite));
+    favoriteButton.firstElementChild.textContent = isFavorite ? "★" : "☆";
     const btn = document.getElementById("originRouteBtn");
     btn.textContent = selected ? "Remove from route" : "Add to route";
     btn.className = "btn " + (selected ? "" : "primary");
@@ -1422,6 +1454,7 @@
     if (!groups.length) {
       const msg = enabledCats.size === 0
         ? "All categories are hidden. Turn a category on from the map legend."
+        : (favoritesOnly && !favorites.size) ? "No favorites yet. Turn off Favorites only to browse and save places."
         : (filtered.length ? "Only the selected place matches." : "No matches. Try another search or toggle a legend item.");
       document.getElementById("placeList").innerHTML = '<p class="empty">' + escapeHtml(msg) + "</p>";
       return;
@@ -1444,7 +1477,7 @@
           '<input type="checkbox" ' + (checked ? "checked" : "") + ' aria-label="Include ' + escapeHtml(p.name) + ' in route" onchange="toggleRoute(\'' + p.id + '\')">' +
           photo(p, "thumb") +
           '<button type="button" class="place-btn" onclick="setActive(\'' + p.id + '\')">' +
-          '<div class="place-name"><span>' + badge + escapeHtml(p.name) + '</span><span class="score">' + formatRating(p) + "</span></div>" +
+          '<div class="place-name"><span>' + badge + favoriteBadge(p.id) + escapeHtml(p.name) + '</span><span class="score">' + formatRating(p) + "</span></div>" +
           '<div class="place-sub">' + catIcon(p.cat) + '<span>' + escapeHtml(p.area) + (p.cuisine ? " · " + escapeHtml(p.cuisine) : "") + "</span></div>" +
           distanceLine +
           "</button></div>";
@@ -1481,6 +1514,28 @@
     if (trigger) trigger.setAttribute("aria-expanded", open ? "true" : "false");
   }
 
+  document.getElementById("favoritesOnly").addEventListener("click", function () {
+    favoritesOnly = !favoritesOnly;
+    this.setAttribute("aria-pressed", String(favoritesOnly));
+    applyFilter();
+    renderPlaceList();
+  });
+  document.getElementById("originFavoriteBtn").addEventListener("click", function () {
+    if (!activeId) return;
+    if (favorites.has(activeId)) favorites.delete(activeId);
+    else favorites.add(activeId);
+    const status = document.getElementById("favoriteStatus");
+    try {
+      localStorage.setItem(favoritesKey, JSON.stringify([...favorites]));
+      status.textContent = "";
+    } catch {
+      status.textContent = "Favorites could not be saved in this browser.";
+    }
+    renderOriginCard();
+    refreshMarkers();
+    applyFilter();
+    renderPlaceList();
+  });
   document.getElementById("originMapBtn").addEventListener("click", function () {
     const place = placeById(activeId);
     if (!place) return;
