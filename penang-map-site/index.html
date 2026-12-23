@@ -428,6 +428,7 @@
   .popup-actions { display: grid; gap: 6px; }
   .popup .btn { width: 100%; display: block; text-align: center; text-decoration: none; box-sizing: border-box; }
   .origin-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 2px; }
+  #originMapBtn { grid-column: 1 / -1; }
   .origin-actions .btn {
     display: flex; align-items: center; justify-content: center; text-align: center;
     text-decoration: none; padding: 8px 8px; font-size: 11.5px; box-sizing: border-box;
@@ -493,6 +494,7 @@
         <button class="btn" id="closeOrigin" aria-label="Close place details">×</button>
         <div id="originDetails"></div>
         <div class="origin-actions">
+          <button type="button" class="btn" id="originMapBtn">Show on map</button>
           <button class="btn primary" id="originRouteBtn"></button>
           <a class="btn" id="originGmaps" target="_blank" rel="noopener">Open in Google Maps</a>
         </div>
@@ -1479,6 +1481,13 @@
     if (trigger) trigger.setAttribute("aria-expanded", open ? "true" : "false");
   }
 
+  document.getElementById("originMapBtn").addEventListener("click", function () {
+    const place = placeById(activeId);
+    if (!place) return;
+    const zoom = Math.max(17, map.getZoom());
+    const animate = !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    map.setView([place.lat, place.lng], zoom, { animate });
+  });
   document.getElementById("originRouteBtn").addEventListener("click", function () {
     if (activeId) toggleRoute(activeId);
   });
