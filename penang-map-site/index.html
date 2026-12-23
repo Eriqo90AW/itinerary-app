@@ -473,6 +473,24 @@
     .map-legend .cat-icon { width:16px; height:16px; }
     .map-status { top:56px; }
   }
+  .location-control {
+    position: absolute; z-index: 500; right: 12px; bottom: 12px;
+    display: flex; align-items: flex-end; flex-direction: column; gap: 6px;
+    max-width: calc(100% - 120px);
+  }
+  .location-actions { display: flex; gap: 6px; }
+  .location-actions .btn {
+    min-height: 44px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  #myLocation[data-tracking="true"] { color: #174ea6; border-color: #4a83d5; }
+  #locationStatus {
+    border-radius: 8px; padding: 6px 9px; color: var(--ink); background: var(--card);
+    font-size: 12px; box-shadow: 0 2px 6px rgba(0,0,0,.15);
+  }
+  #locationStatus:empty { display: none; }
+  @media (max-width: 800px) {
+    .location-control { right: 8px; bottom: 84px; }
+  }
 </style>
 </head>
 <body>
@@ -552,6 +570,13 @@
       <button type="button" data-legend="food" aria-pressed="true" title="Show or hide Food"><svg class="cat-icon food" aria-hidden="true"><use href="#ic-food"></use></svg><span class="lg-desktop">Food</span><span class="lg-mobile">Food</span></button>
       <button type="button" data-legend="cafes" aria-pressed="true" title="Show or hide Cafes"><svg class="cat-icon cafes" aria-hidden="true"><use href="#ic-cafes"></use></svg><span class="lg-desktop">Cafes</span><span class="lg-mobile">Cafes</span></button>
       <button type="button" data-legend="hotel" aria-pressed="true" title="Show or hide Hotels"><svg class="cat-icon hotel" aria-hidden="true"><use href="#ic-hotel"></use></svg><span class="lg-desktop">Hotels</span><span class="lg-mobile">Hotels</span></button>
+    </div>
+    <div class="location-control">
+      <div id="locationStatus" role="status" aria-live="polite"></div>
+      <div class="location-actions">
+        <button type="button" class="btn" id="myLocation">My location</button>
+        <button type="button" class="btn" id="stopLocation" hidden>Stop location</button>
+      </div>
     </div>
     <div class="map-status" id="mapStatus" role="status" aria-live="polite"></div>
   </main>
@@ -792,6 +817,98 @@
 
   const allBounds = L.latLngBounds(PLACES.map(p => [p.lat, p.lng]));
   map.fitBounds(allBounds, { padding: [16, 16] });
+
+  // ---------- Device location ----------
+  const locationButton = document.getElementById("myLocation");
+  const stopLocationButton = document.getElementById("stopLocation");
+  const locationStatus = document.getElementById("locationStatus");
+  const locationLayer = L.layerGroup().addTo(map);
+  let locationWatch = null;
+  let locationSession = 0;
+  let locationDot = null;
+  let locationAccuracy = null;
+
+  function centerOnLocation() {
+    map.fitBounds(locationAccuracy.getBounds(), {
+      maxZoom: 17, padding: [24, 24], animate: false
+    });
+  }
+
+  function stopTrackingLocation(message = "") {
+    locationSession++;
+    if (locationWatch !== null) navigator.geolocation.clearWatch(locationWatch);
+    locationWatch = null;
+    locationLayer.clearLayers();
+    locationDot = null;
+    locationAccuracy = null;
+    locationButton.textContent = "My location";
+    delete locationButton.dataset.tracking;
+    stopLocationButton.hidden = true;
+    locationStatus.textContent = message;
+  }
+
+  locationButton.addEventListener("click", function () {
+    if (locationWatch !== null) {
+      if (locationDot) centerOnLocation();
+      return;
+    }
+    if (!window.isSecureContext || !navigator.geolocation) {
+      locationStatus.textContent = "Location needs a supported browser and a secure (HTTPS) connection.";
+      return;
+    }
+
+    const session = ++locationSession;
+    locationStatus.textContent = "Finding your location…";
+    locationButton.dataset.tracking = "true";
+    stopLocationButton.hidden = false;
+    locationWatch = navigator.geolocation.watchPosition(function ({ coords }) {
+      if (session !== locationSession) return;
+      const position = [coords.latitude, coords.longitude];
+      const firstFix = locationDot === null;
+      if (firstFix) {
+        locationAccuracy = L.circle(position, {
+          radius: coords.accuracy, interactive: false, color: "#2673df",
+          weight: 1, fillColor: "#2673df", fillOpacity: 0.16
+        }).addTo(locationLayer);
+        locationDot = L.circleMarker(position, {
+          pane: "markerPane", className: "user-location-dot", radius: 8,
+          color: "#fff", weight: 3, fillColor: "#2673df", fillOpacity: 1,
+          interactive: false
+        }).addTo(locationLayer);
+      } else {
+        locationAccuracy.setLatLng(position).setRadius(coords.accuracy);
+        locationDot.setLatLng(position);
+      }
+
+      if (firstFix) {
+        locationButton.textContent = "Recenter";
+        centerOnLocation();
+      }
+      if (locationStatus.textContent !== "Location on") {
+        locationStatus.textContent = "Location on";
+      }
+    }, function (error) {
+      if (session !== locationSession) return;
+      if (locationDot && (error.code === 2 || error.code === 3)) {
+        locationStatus.textContent = "Showing last known location. Waiting for an update…";
+        return;
+      }
+      const messages = {
+        1: "Location access was denied. Allow it in your browser settings and try again.",
+        2: "Location unavailable. Check your phone’s location settings and try again.",
+        3: "Finding your location timed out. Try again."
+      };
+      stopTrackingLocation(messages[error.code] || "Could not find your location. Try again.");
+    }, { enableHighAccuracy: true, maximumAge: 0, timeout: 15000 });
+  });
+
+  stopLocationButton.addEventListener("click", function () {
+    stopTrackingLocation("Location off");
+    locationButton.focus();
+  });
+  window.addEventListener("pagehide", function () {
+    if (locationWatch !== null) stopTrackingLocation();
+  });
 
   const markers = {};
   const routeGroup = L.layerGroup().addTo(map);
