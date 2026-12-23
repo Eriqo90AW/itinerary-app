@@ -480,8 +480,10 @@
   }
   .location-actions { display: flex; gap: 6px; }
   .location-actions .btn {
-    min-height: 44px; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,.15);
+    width: 44px; height: 44px; padding: 0; display: grid; place-items: center;
+    box-shadow: 0 2px 6px rgba(0,0,0,.15);
   }
+  .location-actions svg { width: 22px; height: 22px; }
   #myLocation[data-tracking="true"] { color: #174ea6; border-color: #4a83d5; }
   #locationStatus {
     border-radius: 8px; padding: 6px 9px; color: var(--ink); background: var(--card);
@@ -574,8 +576,17 @@
     <div class="location-control">
       <div id="locationStatus" role="status" aria-live="polite"></div>
       <div class="location-actions">
-        <button type="button" class="btn" id="myLocation">My location</button>
-        <button type="button" class="btn" id="stopLocation" hidden>Stop location</button>
+        <button type="button" class="btn" id="myLocation" aria-label="My location" title="My location">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false">
+            <circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2" fill="currentColor" stroke="none"/>
+            <path d="M12 2v3m0 14v3M2 12h3m14 0h3"/>
+          </svg>
+        </button>
+        <button type="button" class="btn" id="stopLocation" aria-label="Stop location" title="Stop location" hidden>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true" focusable="false">
+            <rect x="6" y="6" width="12" height="12" rx="2"/>
+          </svg>
+        </button>
       </div>
     </div>
     <div class="map-status" id="mapStatus" role="status" aria-live="polite"></div>
@@ -843,7 +854,8 @@
     locationLayer.clearLayers();
     locationDot = null;
     locationAccuracy = null;
-    locationButton.textContent = "My location";
+    locationButton.setAttribute("aria-label", "My location");
+    locationButton.title = "My location";
     delete locationButton.dataset.tracking;
     stopLocationButton.hidden = true;
     locationStatus.textContent = message;
@@ -883,7 +895,8 @@
       }
 
       if (firstFix) {
-        locationButton.textContent = "Recenter";
+        locationButton.setAttribute("aria-label", "Recenter");
+        locationButton.title = "Recenter";
         centerOnLocation();
       }
       if (locationStatus.textContent !== "Location on") {
